@@ -134,6 +134,23 @@ func lim(kind string, pct float64, active bool, resets time.Time) domain.Limit {
 	return domain.Limit{Kind: kind, Group: "weekly", Percent: pct, Severity: "normal", ResetsAt: resets, Active: active}
 }
 
+func TestLimitLabel(t *testing.T) {
+	cases := []struct {
+		name string
+		l    domain.Limit
+		want string
+	}{
+		{"one model", domain.Limit{Kind: "weekly_scoped", Group: "weekly", Scope: "Fable"}, "weekly Fable"},
+		{"every model", domain.Limit{Kind: "weekly_all", Group: "weekly"}, "weekly all models"},
+		{"no model, not an _all kind", domain.Limit{Kind: "session", Group: "session"}, "session"},
+	}
+	for _, c := range cases {
+		if got := c.l.Label(); got != c.want {
+			t.Errorf("%s: Label = %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
 func TestBinding(t *testing.T) {
 	r1, r2 := t0.Add(time.Hour), t0.Add(48*time.Hour)
 	cases := []struct {

@@ -17,7 +17,7 @@ func usage(limits ...domain.Limit) domain.Usage {
 	return domain.Usage{ReadAt: t0, Limits: limits}
 }
 
-// session is a session limit resetting at 14:00:00.412 UTC, 11:00 in the
+// session is a session all models limit resetting at 14:00:00.412 UTC, 11:00 in the
 // pinned local zone (UTC-3).
 func session(pct float64) domain.Limit {
 	return domain.Limit{Kind: "session_all", Group: "session", Percent: pct, Severity: "normal",
@@ -80,10 +80,10 @@ func TestAlertsMessages(t *testing.T) {
 		want []domain.Alert
 	}{
 		{"threshold, reset today", usage(), usage(session(81)), []domain.Alert{
-			{Key: sessionKey + "80", Email: "a@x", Kind: "session_all", Threshold: 80, Message: "a@x: session limit at 81 % (resets 11:00)"},
+			{Key: sessionKey + "80", Email: "a@x", Kind: "session_all", Threshold: 80, Message: "a@x: session all models limit at 81 % (resets 11:00)"},
 		}},
 		{"scoped, reset in days", usage(), usage(weekly), []domain.Alert{
-			{Key: "a@x|weekly_scoped:Opus|2026-11-13T18:00:00Z|80", Email: "a@x", Kind: "weekly_scoped", Threshold: 80, Message: "a@x: weekly (Opus) limit at 82.5 % (resets Fri 15:00)"},
+			{Key: "a@x|weekly_scoped:Opus|2026-11-13T18:00:00Z|80", Email: "a@x", Kind: "weekly_scoped", Threshold: 80, Message: "a@x: weekly Opus limit at 82.5 % (resets Fri 15:00)"},
 		}},
 		{"severity alone is not reached", usage(), func() domain.Usage {
 			l := session(40)
@@ -91,12 +91,12 @@ func TestAlertsMessages(t *testing.T) {
 			return usage(l)
 		}(), nil},
 		{"reached at 100", usage(), usage(session(100)), []domain.Alert{
-			{Key: sessionKey + "80", Email: "a@x", Kind: "session_all", Threshold: 80, Message: "a@x: session limit at 100 % (resets 11:00)"},
-			{Key: sessionKey + "95", Email: "a@x", Kind: "session_all", Threshold: 95, Message: "a@x: session limit at 100 % (resets 11:00)"},
-			{Key: sessionKey + "100", Email: "a@x", Kind: "session_all", Threshold: 100, Message: "a@x: session limit reached (resets 11:00)"},
+			{Key: sessionKey + "80", Email: "a@x", Kind: "session_all", Threshold: 80, Message: "a@x: session all models limit at 100 % (resets 11:00)"},
+			{Key: sessionKey + "95", Email: "a@x", Kind: "session_all", Threshold: 95, Message: "a@x: session all models limit at 100 % (resets 11:00)"},
+			{Key: sessionKey + "100", Email: "a@x", Kind: "session_all", Threshold: 100, Message: "a@x: session all models limit reached (resets 11:00)"},
 		}},
 		{"available again", usage(session(100)), usage(session(0)), []domain.Alert{
-			{Key: sessionKey + "0", Email: "a@x", Kind: "session_all", Threshold: 0, Message: "a@x is available again (session at 0 %)"},
+			{Key: sessionKey + "0", Email: "a@x", Kind: "session_all", Threshold: 0, Message: "a@x is available again (session all models at 0 %)"},
 		}},
 	}
 	for _, c := range cases {
@@ -109,7 +109,7 @@ func TestAlertsMessages(t *testing.T) {
 
 func TestAlertsThreshold100IsTheReachedAlert(t *testing.T) {
 	got := domain.Alerts("a@x", usage(), usage(session(100)), []float64{100}, nil)
-	if len(got) != 1 || got[0].Message != "a@x: session limit reached (resets 11:00)" {
+	if len(got) != 1 || got[0].Message != "a@x: session all models limit reached (resets 11:00)" {
 		t.Errorf("Alerts = %+v, want one reached alert", got)
 	}
 }

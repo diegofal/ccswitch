@@ -45,9 +45,7 @@ func usageParts(u domain.Usage, set domain.Settings, now time.Time) []string {
 	}
 	var out []string
 	for _, l := range u.Limits {
-		if l.Active {
-			out = append(out, label(l)+" "+domain.PercentText(l.Percent)+"%")
-		}
+		out = append(out, l.Label()+" "+domain.PercentText(l.Percent)+"%")
 	}
 	if len(out) > 0 && !u.Fresh(now, MaxAge(set)) {
 		out[len(out)-1] += " (as of " + u.ReadAt.In(time.Local).Format("15:04") + ")"

@@ -208,7 +208,7 @@ func (sw *Switcher) auto(s *session) {
 	}
 	sw.d.Log.Printf("auto-switch: %s", d.Reason)
 	sw.notify(s, "Switched account", fmt.Sprintf("Switched to %s · %s %s resets at %s",
-		d.To, from, label(cur), domain.ResetText(cur.ResetsAt, s.now)))
+		d.To, from, cur.Label(), domain.ResetText(cur.ResetsAt, s.now)))
 }
 
 // binding is the email's binding limit, and whether it is readable and at
@@ -217,11 +217,4 @@ func (s *session) binding(email string) (domain.Limit, bool) {
 	u := s.usage[email]
 	l, ok := u.Binding()
 	return l, ok && u.Err == "" && l.Percent >= s.set.ThresholdPercent
-}
-
-func label(l domain.Limit) string {
-	if l.Scope == "" {
-		return l.Group
-	}
-	return l.Group + " " + l.Scope
 }

@@ -201,7 +201,7 @@ func TestAlertsSentOnce(t *testing.T) {
 	r.usage.Usages[access("a@x")] = usage(85)
 
 	st := r.mustNoError(r.sw.Poll(ctx, true))
-	if len(r.notify.Sent) != 1 || r.sent("a@x: weekly limit at 85 %") != 1 {
+	if len(r.notify.Sent) != 1 || r.sent("a@x: weekly all models limit at 85 %") != 1 {
 		t.Fatalf("sent = %v", r.notify.Sent)
 	}
 	if len(st.Fired) != 1 {
@@ -254,7 +254,7 @@ func TestAutoSwitchFiresOnceAndNotifies(t *testing.T) {
 	if st.Active != "c@x" || len(r.login.Writes) != 1 {
 		t.Fatalf("active %q, writes %d", st.Active, len(r.login.Writes))
 	}
-	if r.sent("Switched to c@x · a@x weekly resets at Wed 09:00") != 1 {
+	if r.sent("Switched to c@x · a@x weekly all models resets at Wed 09:00") != 1 {
 		t.Errorf("sent %v", r.notify.Sent)
 	}
 	if st.Undo == nil || st.Undo.From != "a@x" {
@@ -374,7 +374,7 @@ func TestAlertTitles(t *testing.T) {
 	r.usage.Usages[access("a@x")] = usage(3)
 	r.clock.Advance(2 * time.Minute)
 	r.mustNoError(r.sw.Poll(ctx, false))
-	want := []string{"Limit reached: a@x: weekly limit reached (resets Wed 09:00)", "Available again: a@x is available again (weekly at 3 %)"}
+	want := []string{"Limit reached: a@x: weekly all models limit reached (resets Wed 09:00)", "Available again: a@x is available again (weekly all models at 3 %)"}
 	if !slices.Equal(r.notify.Sent, want) {
 		t.Errorf("sent %q, want %q", r.notify.Sent, want)
 	}

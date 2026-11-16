@@ -103,6 +103,7 @@ func TestMenuModelFullMenu(t *testing.T) {
 + (dot ok) personal@x.com · Pro
 + (ring ok 78)     session  ▰▰▰▰▰▰▰▰▱▱  78 %  resets in 1h 0m · 13:00
 + (ring ok 41.3)     weekly Opus  ▰▰▰▰▱▱▱▱▱▱  41.3 %  resets in 5d 6h · Sat 18:00
++ (ring ok 3)     monthly  ▰▱▱▱▱▱▱▱▱▱  3 %  resets in 5d 6h · Sat 18:00
 >     Use this account [use personal@x.com]
 ---
 [ ] Auto-switch at 95 % [auto]
@@ -153,8 +154,12 @@ func TestMenuModelAccounts(t *testing.T) {
 	unreadable.Accounts[1].Usage = domain.Unreadable(errFake("usage: HTTP 500"), t0)
 	never := twoAccounts()
 	never.Accounts[1].Usage = domain.Usage{}
-	noActive := twoAccounts()
-	noActive.Accounts[1].Usage = read(t0, domain.Limit{Group: "weekly", Percent: 3, ResetsAt: saturday})
+	allAndFable := twoAccounts() // the endpoint marks only the tightest row active
+	allAndFable.Accounts[1].Usage = read(t0,
+		domain.Limit{Kind: "weekly_all", Group: "weekly", Percent: 75, ResetsAt: saturday},
+		domain.Limit{Kind: "weekly_scoped", Group: "weekly", Scope: "Fable", Percent: 92, ResetsAt: saturday, Active: true})
+	noLimit := twoAccounts()
+	noLimit.Accounts[1].Usage = read(t0)
 	outOfPool := twoAccounts()
 	outOfPool.Accounts[1].InPool = false
 	outOfPool.Accounts[1].OrgName = "Example Co"
@@ -176,6 +181,7 @@ func TestMenuModelAccounts(t *testing.T) {
 		{"stale rows say as of, in grey", stale, "personal@x.com · Pro", `+ (dot stale) personal@x.com · Pro
 + (ring stale 78)     session  ▰▰▰▰▰▰▰▰▱▱  78 %  resets in 1h 0m · 13:00  (as of 11:14)
 + (ring stale 41.3)     weekly Opus  ▰▰▰▰▱▱▱▱▱▱  41.3 %  resets in 5d 6h · Sat 18:00  (as of 11:14)
++ (ring stale 3)     monthly  ▰▱▱▱▱▱▱▱▱▱  3 %  resets in 5d 6h · Sat 18:00  (as of 11:14)
 >     Use this account [use personal@x.com]
 `},
 		{"failed read is shown", unreadable, "personal@x.com · Pro", `+ (dot unreadable) personal@x.com · Pro
@@ -186,8 +192,13 @@ func TestMenuModelAccounts(t *testing.T) {
 +     usage not read yet
 >     Use this account [use personal@x.com]
 `},
-		{"no active limit", noActive, "personal@x.com · Pro", `+ (dot ok) personal@x.com · Pro
-+     no active limit
+		{"every row, active or not", allAndFable, "personal@x.com · Pro", `+ (dot warn) personal@x.com · Pro
++ (ring ok 75)     weekly all models  ▰▰▰▰▰▰▰▰▱▱  75 %  resets in 5d 6h · Sat 18:00
++ (ring warn 92)     weekly Fable  ▰▰▰▰▰▰▰▰▰▱  92 %  resets in 5d 6h · Sat 18:00
+>     Use this account [use personal@x.com]
+`},
+		{"no limit in the response", noLimit, "personal@x.com · Pro", `+ (dot ok) personal@x.com · Pro
++     no limit in the response
 >     Use this account [use personal@x.com]
 `},
 		{"out of pool, with org", outOfPool, "personal@x.com · Pro", "+ (dot ok) personal@x.com · Pro · Example Co · not in auto-switch\n"},

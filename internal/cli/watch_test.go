@@ -72,7 +72,7 @@ func TestWatchLoopNotifiesEachNewFailureOnce(t *testing.T) {
 	if lines[1] != "09:00  no account" {
 		t.Errorf("round 1: %q", lines[1])
 	}
-	if lines[3] != "09:04  a@x · weekly 10% · Claude Code 2.1.300 (2.1.319 available)" {
+	if lines[3] != "09:04  a@x · weekly all models 10% · Claude Code 2.1.300 (2.1.319 available)" {
 		t.Errorf("round 3: %q", lines[3])
 	}
 	if n := strings.Count(errOut, "credentials unreadable"); n != 3 {
@@ -132,7 +132,7 @@ func TestWatchUsesTimeAfterByDefault(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	code, out, _ := r.runCtx(ctx, "watch")
-	if code != 0 || strings.Count(out, "a@x · weekly 10%") < 2 {
+	if code != 0 || strings.Count(out, "a@x · weekly all models 10%") < 2 {
 		t.Errorf("code %d, stdout:\n%s", code, out)
 	}
 }

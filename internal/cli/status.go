@@ -76,34 +76,21 @@ func writeAccount(w *out, a domain.AccountState, active bool, set domain.Setting
 		w.println("    usage not read yet")
 		return
 	}
-	var rows []domain.Limit
 	width := 0
 	for _, l := range u.Limits {
-		if l.Active {
-			rows = append(rows, l)
-			width = max(width, utf8.RuneCountInString(limitLabel(l)))
-		}
+		width = max(width, utf8.RuneCountInString(l.Label()))
 	}
-	if len(rows) == 0 {
-		w.println("    no active limits")
+	if len(u.Limits) == 0 {
+		w.println("    no limit in the response")
 	}
 	stale := ""
 	if !u.Fresh(now, core.MaxAge(set)) {
 		stale = "  as of " + clock(u.ReadAt)
 	}
-	for _, l := range rows {
-		w.printf("    %-*s  %s %5s%%  resets %s%s\n", width, limitLabel(l),
+	for _, l := range u.Limits {
+		w.printf("    %-*s  %s %5s%%  resets %s%s\n", width, l.Label(),
 			domain.BarText(l.Percent, barWidth), domain.PercentText(l.Percent), domain.ResetInText(l.ResetsAt, now), stale)
 	}
-}
-
-// limitLabel is the limit's group, and its model when it has one:
-// "weekly", "weekly (Opus)".
-func limitLabel(l domain.Limit) string {
-	if l.Scope == "" {
-		return l.Group
-	}
-	return l.Group + " (" + l.Scope + ")"
 }
 
 func versionsText(st domain.State) string {

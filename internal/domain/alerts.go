@@ -49,14 +49,14 @@ func Alerts(email string, prev, cur Usage, thresholds []float64, fired map[strin
 		resets := alertResetText(l.ResetsAt, cur.ReadAt)
 		for _, t := range thresholds {
 			if l.Percent >= t && !(t == reachedThreshold && l.reached()) {
-				add(l, t, fmt.Sprintf("%s: %s limit at %s %% (resets %s)", email, label(l), pct(l.Percent), resets))
+				add(l, t, fmt.Sprintf("%s: %s limit at %s %% (resets %s)", email, l.Label(), pct(l.Percent), resets))
 			}
 		}
 		if l.reached() {
-			add(l, reachedThreshold, fmt.Sprintf("%s: %s limit reached (resets %s)", email, label(l), resets))
+			add(l, reachedThreshold, fmt.Sprintf("%s: %s limit reached (resets %s)", email, l.Label(), resets))
 		}
 		if p, ok := sameLimit(prev, l); ok && p.Percent >= availableFrom && l.Percent < availableBelow {
-			add(l, availableThreshold, fmt.Sprintf("%s is available again (%s at %s %%)", email, label(l), pct(l.Percent)))
+			add(l, availableThreshold, fmt.Sprintf("%s is available again (%s at %s %%)", email, l.Label(), pct(l.Percent)))
 		}
 	}
 	return out
@@ -68,13 +68,6 @@ func limitID(l Limit) string {
 		return l.Kind
 	}
 	return l.Kind + ":" + l.Scope
-}
-
-func label(l Limit) string {
-	if l.Scope == "" {
-		return l.Group
-	}
-	return l.Group + " (" + l.Scope + ")"
 }
 
 func sameLimit(u Usage, l Limit) (Limit, bool) {

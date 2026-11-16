@@ -28,13 +28,13 @@ func TestStatusLine(t *testing.T) {
 		want string
 	}{
 		{"update available", st(usage(1), "2.1.300", "2.1.319"), t0,
-			"ana@example · weekly 1% · Claude Code 2.1.300 (2.1.319 available)"},
+			"ana@example · weekly all models 1% · Claude Code 2.1.300 (2.1.319 available)"},
 		{"up to date, scoped limit", st(two, "2.1.319", "2.1.319"), t0,
-			"ana@example · weekly 1% · weekly Opus 99.6% · Claude Code 2.1.319"},
+			"ana@example · weekly all models 1% · weekly Opus 99.6% · session 50% · Claude Code 2.1.319"},
 		{"latest unknown", st(usage(1), "2.1.300", ""), t0,
-			"ana@example · weekly 1% · Claude Code 2.1.300"},
+			"ana@example · weekly all models 1% · Claude Code 2.1.300"},
 		{"stale", st(usage(1), "", ""), t0.Add(46 * time.Minute),
-			"ana@example · weekly 1% (as of 09:00)"},
+			"ana@example · weekly all models 1% (as of 09:00)"},
 		{"unreadable", st(domain.Unreadable(nil, t0), "", ""), t0,
 			"ana@example · usage unreadable"},
 		{"never read", st(domain.Usage{}, "", ""), t0,
@@ -42,7 +42,7 @@ func TestStatusLine(t *testing.T) {
 		{"no account", domain.State{Installed: "2.1.300"}, t0,
 			"no account · Claude Code 2.1.300"},
 		{"email without domain", domain.State{Active: "local", Accounts: []domain.AccountState{{Email: "local", Usage: usage(5)}}}, t0,
-			"local · weekly 5%"},
+			"local · weekly all models 5%"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

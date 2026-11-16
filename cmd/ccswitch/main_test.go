@@ -37,7 +37,7 @@ func TestStatusLineThroughTheRealWiringIsFast(t *testing.T) {
 	if code != 0 || errOut.Len() != 0 {
 		t.Fatalf("code %d, stderr %q", code, errOut.String())
 	}
-	if want := "ana@example · weekly 9% · Claude Code 2.1.300 (2.1.319 available)\n"; out.String() != want {
+	if want := "ana@example · weekly all models 9% · Claude Code 2.1.300 (2.1.319 available)\n"; out.String() != want {
 		t.Errorf("statusline %q, want %q", out.String(), want)
 	}
 	if elapsed > 50*time.Millisecond {

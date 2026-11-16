@@ -36,12 +36,13 @@ func TestStatusTable(t *testing.T) {
 	}
 	code, out, errOut := r.run("status")
 	want := `* a@x.com · Max 20x
-    weekly  ▓░░░░░░░░░     1%  resets in 2d 0h · Wed 09:00
+    weekly all models  ▓░░░░░░░░░     1%  resets in 2d 0h · Wed 09:00
+    session            ▓▓▓▓▓░░░░░    50%  resets in 1h 0m · 10:00
   e@v.com
-    no active limits
+    no limit in the response
   b@y.com · Pro · not in the auto-switch pool
-    weekly         ▓▓▓▓▓▓▓▓▓░  99.6%  resets in 2d 0h · Wed 09:00  as of 07:00
-    weekly (Opus)  ▓▓▓▓▓▓▓▓▓▓   100%  resets in 30d 0h · 9 Dec  as of 07:00
+    weekly all models  ▓▓▓▓▓▓▓▓▓░  99.6%  resets in 2d 0h · Wed 09:00  as of 07:00
+    weekly Opus        ▓▓▓▓▓▓▓▓▓▓   100%  resets in 30d 0h · 9 Dec  as of 07:00
   c@z.com
     unreadable: login expired — add it again (tried 09:00)
   d@w.com
@@ -397,7 +398,7 @@ func TestStatusLineReadsOnlyTheSavedState(t *testing.T) {
 	if code != 0 || errOut != "" {
 		t.Fatalf("code %d, stderr %q", code, errOut)
 	}
-	if want := "ana@example · weekly 10% · Claude Code 2.1.300 (2.1.319 available)\n"; out != want {
+	if want := "ana@example · weekly all models 10% · Claude Code 2.1.300 (2.1.319 available)\n"; out != want {
 		t.Errorf("statusline %q, want %q", out, want)
 	}
 	if r.lock.Acquired != 1 || len(r.usage.Calls) != 0 || len(r.claude.Calls) != 0 || r.releases.Calls != 0 {

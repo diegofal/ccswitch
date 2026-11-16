@@ -63,9 +63,12 @@ D4. **Vault** (inactive accounts' tokens + profile): one file `accounts.json` in
 D5. **Claude Code's JSON is opaque.** The vault stores `claudeAiOauth`, `organizationUuid` and
     `oauthAccount` as raw JSON; the code reads only accessToken, refreshToken, expiresAt,
     refreshTokenExpiresAt, emailAddress, organizationName, planDisplayName. New fields pass through.
-D6. **Limits are generic.** Every `limits[]` row with `is_active` is shown, labelled by `group` and scope
-    display name; nothing is hard-coded to "5 hour" or "weekly". Binding percent of an account = max percent
-    over its active rows. A read older than 3 × the inactive poll interval is *stale*: shown grey "as of
+D6. **Limits are generic.** Every `limits[]` row is shown, active or not, labelled by `group` and scope
+    display name (a `…_all` row without a model is "all models"); the endpoint marks only the tightest row
+    `is_active` (seen 2026-11-16: Fable 92 % active, all models 75 % not), and the others still bind — Opus
+    has no row of its own and counts against "all models". Alerts and the auto-switch read the active rows;
+    nothing is hard-coded to "5 hour" or "weekly". Binding percent of an account = max percent over its
+    active rows. A read older than 3 × the inactive poll interval is *stale*: shown grey "as of
     HH:MM", never a switch target. Before deciding a switch, core re-reads every candidate's usage, so the
     decision never rests on a 15-minute-old number. A failed read is *unreadable*: red row, red tray badge.
 D7. **Alerts** at 80 % and 95 % per limit row, plus "limit reached" (percent ≥ 100; the endpoint's severity

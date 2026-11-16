@@ -4,11 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
 // Limit is one row of the usage endpoint's limits[]. Nothing is hard-coded
-// to a kind: every active row is shown and alerted on (PLAN D6).
+// to a kind: every row is shown, the active ones are alerted on (PLAN D6).
 type Limit struct {
 	Kind, Group, Scope string // Scope = scope.model.display_name or ""
 	Percent            float64
@@ -96,6 +97,19 @@ func parseLimit(raw json.RawMessage) (Limit, error) {
 		l.Scope = r.Scope.Model.DisplayName
 	}
 	return l, nil
+}
+
+// Label names the limit by its group and model: "weekly Fable". A row for
+// every model (kind "…_all", no model) says so: it sits next to the model
+// rows, and models without a row of their own (Opus) count against it.
+func (l Limit) Label() string {
+	switch {
+	case l.Scope != "":
+		return l.Group + " " + l.Scope
+	case strings.HasSuffix(l.Kind, "_all"):
+		return l.Group + " all models"
+	}
+	return l.Group
 }
 
 // Unreadable is the usage of an account whose read failed: shown red, never

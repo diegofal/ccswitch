@@ -86,7 +86,7 @@ const (
 
 // MenuModel is the tray menu for st (PLAN §4): the last error first, then
 // the active account and the others, the soonest usable again first
-// (domain.ByAvailability), each with its active limits, the
+// (domain.ByAvailability), each with all its limits, the
 // auto-switch and undo, adding an account, the Claude Code version, and
 // the app's own items.
 func MenuModel(st domain.State, set domain.Settings, now time.Time, maxAge time.Duration, ui UI) []Row {
@@ -155,7 +155,9 @@ func orgName(a domain.AccountState) string {
 	return a.OrgName
 }
 
-// usageRows are an account's usage rows: one per active limit, or the
+// usageRows are an account's usage rows: one per limit, active or not (the
+// endpoint marks only the tightest one active, and the others still bind:
+// Opus counts against "weekly all models"), or the
 // reason there is none. A stale read says when it was taken, so an old
 // number never passes for a current one.
 func usageRows(u domain.Usage, now time.Time, maxAge time.Duration) []Row {
@@ -172,13 +174,11 @@ func usageRows(u domain.Usage, now time.Time, maxAge time.Duration) []Row {
 	}
 	var out []Row
 	for _, l := range u.Limits {
-		if l.Active {
-			text := indent + limitLabel(l) + "  " + domain.Bar(l.Percent, barWidth, "▰", "▱") + "  " + domain.PercentText(l.Percent) + " %  resets " + domain.ResetInText(l.ResetsAt, now) + asOf
-			out = append(out, bright(text, Mark{Shape: MarkRing, Level: levelOf(l.Percent, fresh), Percent: l.Percent}))
-		}
+		text := indent + l.Label() + "  " + domain.Bar(l.Percent, barWidth, "▰", "▱") + "  " + domain.PercentText(l.Percent) + " %  resets " + domain.ResetInText(l.ResetsAt, now) + asOf
+		out = append(out, bright(text, Mark{Shape: MarkRing, Level: levelOf(l.Percent, fresh), Percent: l.Percent}))
 	}
 	if len(out) == 0 {
-		return []Row{bright(indent+"no active limit", Mark{})}
+		return []Row{bright(indent+"no limit in the response", Mark{})}
 	}
 	return out
 }
@@ -274,7 +274,7 @@ func TooltipText(st domain.State, maxAge time.Duration, now time.Time) string {
 	if !found {
 		return head + "no active limit"
 	}
-	text := head + limitLabel(b) + " " + domain.PercentText(b.Percent) + " %"
+	text := head + b.Label() + " " + domain.PercentText(b.Percent) + " %"
 	if !u.Fresh(now, maxAge) {
 		text += " (as of " + clock(u.ReadAt) + ")"
 	}
@@ -288,13 +288,6 @@ func active(st domain.State) (domain.AccountState, bool) {
 		}
 	}
 	return domain.AccountState{}, false
-}
-
-func limitLabel(l domain.Limit) string {
-	if l.Scope == "" {
-		return l.Group
-	}
-	return l.Group + " " + l.Scope
 }
 
 func clock(t time.Time) string { return t.In(time.Local).Format("15:04") }
