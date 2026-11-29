@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"image/png"
 	"math"
+	"strings"
 )
 
 // IconSize is the tray icon's width and height in pixels.
@@ -75,6 +76,29 @@ func MarkPNG(m Mark) []byte {
 		return draw(ringShape, arcFraction(m.Percent), fill, false)
 	}
 	return nil
+}
+
+var glyphs = map[string]string{
+	LevelOK:         "🟢",
+	LevelWarn:       "🟠",
+	LevelAlert:      "🔴",
+	LevelUnreadable: "❗",
+	LevelStale:      "⚪",
+}
+
+// MarkedText is a row's text with its mark as a coloured emoji after the
+// indent. macOS draws no menu item bitmap (MarkPNG) in the tray menu, so
+// there the colour has to be in the title itself.
+func MarkedText(r Row) string {
+	if r.Mark.Shape == "" {
+		return r.Text
+	}
+	g, ok := glyphs[r.Mark.Level]
+	if !ok {
+		g = glyphs[LevelUnreadable]
+	}
+	body := strings.TrimLeft(r.Text, " ")
+	return r.Text[:len(r.Text)-len(body)] + g + " " + body
 }
 
 func draw(sh shape, sweep float64, fill color.NRGBA, dot bool) []byte {

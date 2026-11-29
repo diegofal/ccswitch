@@ -193,18 +193,25 @@ func joinErr(a, b string) string {
 }
 
 func (s *shell) add(r tray.Row) {
+	// macOS ignores menu item bitmaps in the tray menu; the colour goes in
+	// the title instead.
+	mac := runtime.GOOS == "darwin"
+	text := r.Text
+	if mac {
+		text = tray.MarkedText(r)
+	}
 	var item *application.MenuItem
 	switch r.Kind {
 	case tray.Separator:
 		s.menu.AddSeparator()
 		return
 	case tray.Check:
-		item = s.menu.AddCheckbox(r.Text, r.Checked)
+		item = s.menu.AddCheckbox(text, r.Checked)
 	default:
-		item = s.menu.Add(r.Text)
+		item = s.menu.Add(text)
 	}
 	item.SetEnabled(r.Enabled)
-	if png := tray.MarkPNG(r.Mark); png != nil {
+	if png := tray.MarkPNG(r.Mark); png != nil && !mac {
 		item.SetBitmap(png)
 	}
 	if r.Kind != tray.Label {

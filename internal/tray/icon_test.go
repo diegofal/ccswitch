@@ -141,3 +141,22 @@ func TestMarkPNGRingFollowsThePercent(t *testing.T) {
 		t.Errorf("the ring's middle is drawn (alpha %d)", a)
 	}
 }
+
+func TestMarkedTextPutsTheLevelsGlyphAfterTheIndent(t *testing.T) {
+	cases := []struct {
+		row  Row
+		want string
+	}{
+		{bright("a@example.com · Max", Mark{Shape: MarkDot, Level: LevelOK}), "🟢 a@example.com · Max"},
+		{bright(indent+"weekly  82 %", Mark{Shape: MarkRing, Level: LevelWarn, Percent: 82}), indent + "🟠 weekly  82 %"},
+		{bright(indent+"weekly  97 %", Mark{Shape: MarkRing, Level: LevelAlert, Percent: 97}), indent + "🔴 weekly  97 %"},
+		{bright("b@example.com", Mark{Shape: MarkDot, Level: LevelUnreadable}), "❗ b@example.com"},
+		{bright(indent+"weekly  40 %  (as of 09:00)", Mark{Shape: MarkRing, Level: LevelStale}), indent + "⚪ weekly  40 %  (as of 09:00)"},
+		{action(indent+"Use this account", ActUse, "a@example.com"), indent + "Use this account"},
+	}
+	for _, c := range cases {
+		if got := MarkedText(c.row); got != c.want {
+			t.Errorf("MarkedText(%q) = %q, want %q", c.row.Text, got, c.want)
+		}
+	}
+}
