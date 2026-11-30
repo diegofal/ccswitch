@@ -1,0 +1,38 @@
+{
+  "user_id": "user-FAKE",
+  "account_id": "00000000-0000-4000-8000-000000000001",
+  "email": "dev@example.org",
+  "plan_type": "prolite",
+  "rate_limit": {
+    "allowed": false,
+    "limit_reached": true,
+    "primary_window": {
+      "used_percent": 100,
+      "limit_window_seconds": 604800,
+      "reset_after_seconds": 108000,
+      "reset_at": 1794398400
+    },
+    "secondary_window": null
+  },
+  "code_review_rate_limit": null,
+  "additional_rate_limits": null,
+  "credits": {
+    "has_credits": false,
+    "unlimited": false,
+    "overage_limit_reached": false,
+    "balance": "0"
+  },
+  "spend_control": {
+    "reached": false,
+    "individual_limit": null
+  },
+  "rate_limit_reached_type": {
+    "type": "rate_limit_reached",
+    "details": "default"
+  },
+  "promo": null,
+  "rate_limit_reset_credits": {
+    "available_count": 2,
+    "applicable_available_count": 2
+  }
+}

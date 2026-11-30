@@ -1,7 +1,8 @@
 // Package wiring builds the core on the real adapters, once for both
 // programs: the CLI (cmd/ccswitch) and the tray (cmd/ccswitch-app). Every
 // folder comes from internal/adapters/paths, so CCSWITCH_DATA_DIR,
-// CCSWITCH_CLAUDE_DIR and CCSWITCH_CLAUDE_BIN redirect it to a test copy.
+// CCSWITCH_CLAUDE_DIR, CCSWITCH_CLAUDE_BIN and CCSWITCH_CODEX_DIR redirect it
+// to a test copy.
 // Nothing here reads a file or the network, so `ccswitch statusline` stays
 // fast; the claude binary is looked up per call.
 package wiring
@@ -52,6 +53,10 @@ func New(version string, notifier ports.Notifier) (Real, error) {
 	if err != nil {
 		return Real{}, err
 	}
+	codexAuth, err := paths.CodexAuthFile()
+	if err != nil {
+		return Real{}, err
+	}
 	v, err := vault.Open(dataDir)
 	if err != nil {
 		return Real{}, fmt.Errorf("open the vault: %w", err)
@@ -67,6 +72,7 @@ func New(version string, notifier ports.Notifier) (Real, error) {
 		Login:    r.Live,
 		Vault:    v,
 		Usage:    usageapi.New(version, Clock{}),
+		Codex:    usageapi.NewCodex(codexAuth, "", version, Clock{}),
 		Claude:   claudecli.New(),
 		Releases: npmreg.New("", version),
 		Notify:   notifier,

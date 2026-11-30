@@ -16,6 +16,7 @@ func TestNewUsesTheOverriddenFolders(t *testing.T) {
 	data, claude := t.TempDir(), t.TempDir()
 	t.Setenv(paths.EnvDataDir, data)
 	t.Setenv(paths.EnvClaudeDir, claude)
+	t.Setenv(paths.EnvCodexDir, t.TempDir())
 	w, err := wiring.New("v1.2.3", &testkit.FakeNotifier{})
 	if err != nil {
 		t.Fatal(err)

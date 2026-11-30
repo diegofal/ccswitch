@@ -1,7 +1,8 @@
 //go:build ignore
 
 // usageraw prints the raw usage response of a vault account, to see the
-// shape of a body the parser refuses. Usage: go run scripts/usageraw.go <email>
+// shape of a body the parser refuses. Usage: go run scripts/usageraw.go <email> [query]
+// (query as Claude Code sends it, e.g. "cedar_ember=1&skip_spend=1").
 // The body holds no secret; the token never leaves the process.
 package main
 
@@ -16,8 +17,8 @@ import (
 )
 
 func main() {
-	if len(os.Args) != 2 {
-		fmt.Fprintln(os.Stderr, "usage: usageraw <email>")
+	if len(os.Args) != 2 && len(os.Args) != 3 {
+		fmt.Fprintln(os.Stderr, "usage: usageraw <email> [query]")
 		os.Exit(2)
 	}
 	dir, err := paths.DataDir()
@@ -40,7 +41,11 @@ func main() {
 		if err != nil {
 			panic(err)
 		}
-		req, _ := http.NewRequest("GET", "https://api.anthropic.com/api/oauth/usage", nil)
+		url := "https://api.anthropic.com/api/oauth/usage"
+		if len(os.Args) == 3 {
+			url += "?" + os.Args[2]
+		}
+		req, _ := http.NewRequest("GET", url, nil)
 		req.Header.Set("Authorization", "Bearer "+tok)
 		req.Header.Set("anthropic-beta", "oauth-2025-04-20")
 		req.Header.Set("Accept", "application/json")

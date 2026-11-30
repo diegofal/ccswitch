@@ -53,6 +53,7 @@ type Deps struct {
 }
 
 const usageText = `ccswitch holds several Claude Code logins, shows their limits and switches between them.
+It also shows the limits of the Codex login on this computer.
 
 Usage: ccswitch <command>
 
@@ -64,6 +65,7 @@ Usage: ccswitch <command>
   remove <email>         forget an account (not the active one)
   pool <email> on|off    let auto-switch use the account, or not
   auto on|off            switch by itself when the active account reaches the threshold
+  codex reset [--force]  spend one of Codex's limit resets (--force: also under the threshold)
   update                 install the latest Claude Code
   watch [--once]         poll on the settings' intervals until Ctrl-C
   statusline             one line for Claude Code's status line (reads the saved state only)
@@ -107,6 +109,8 @@ func (r *runner) run(args []string) int {
 		return r.noArgs(cmd, rest, r.status)
 	case "watch":
 		return r.watch(rest)
+	case "codex":
+		return r.codex(rest)
 	}
 	return r.operation(cmd, rest)
 }
@@ -147,6 +151,14 @@ func (r *runner) operation(cmd string, rest []string) int {
 		return r.withEmail(cmd, rest, 2, func(email string) int { return r.result(sw.SetPool(r.ctx, email, in)) })
 	}
 	return r.usage("unknown command " + cmd)
+}
+
+func (r *runner) codex(rest []string) int {
+	force := len(rest) == 2 && rest[1] == "--force"
+	if len(rest) == 0 || rest[0] != "reset" || (len(rest) != 1 && !force) {
+		return r.usage("codex takes reset or reset --force")
+	}
+	return r.result(r.d.Switcher.ResetCodex(r.ctx, force))
 }
 
 func onOff(s string) (on, ok bool) {

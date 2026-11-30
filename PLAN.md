@@ -43,6 +43,34 @@ F6. Version: `claude --version` → `2.1.300 (Claude Code)`. Latest: npm registr
     `…/claude-code-releases/latest`; both said 2.1.319). `claude update` installs it (native install, versions
     under `~/.local/share/claude/versions/`). Running sessions keep the old binary; new ones get the new.
 F7. The maintainer's tray stack is Go 1.26 + Wails v3.0.0, pure Go, no cgo (Fieldwork). Reused here.
+F8. Codex (checked 2026-11-30, codex-cli 0.161.0, and in its source, codex-rs/backend-client): the login is
+    `~/.codex/auth.json` (`$CODEX_HOME`) → `tokens` {id_token, access_token, refresh_token, account_id};
+    `tokens` is null with an API key login. The access token lives 10 days; Codex refreshes it when it runs.
+    Limits: `GET https://chatgpt.com/backend-api/wham/usage` with `Authorization: Bearer <access_token>` and
+    `ChatGPT-Account-Id: <account_id>` → `email`, `plan_type`, `rate_limit` {`primary_window`,
+    `secondary_window`: {used_percent, limit_window_seconds, reset_at (unix)}}, `additional_rate_limits[]`
+    {limit_name, rate_limit}, `rate_limit_reset_credits` {available_count}. Each reset:
+    `GET …/wham/rate-limit-reset-credits` → `credits[]` {status, expires_at}. Spending one:
+    `POST …/wham/rate-limit-reset-credits/consume` `{redeem_request_id: <uuid>}` → `{code: reset |
+    nothing_to_reset | no_credit | already_redeemed}`. Recorded shapes (made-up values):
+    `internal/testkit/testdata/codex-*.json`. **Undocumented**, as F3. The consume call was read in the
+    source and never made from here.
+F9. Claude Code has limit resets of its own, behind its hidden `/limit-reset` command (checked 2026-11-30 in
+    the 2.1.332 binary). Two server programs, each switched on per login by a feature flag: `juniper_tide`
+    (flag `tengu_nifty_lemur`: reset the 5-hour limit once a week, an experiment with arms) and
+    `cedar_ember` (flag `tengu_cedar_ember`: granted resets, kinds fable | full | 5-hour | weekly, each
+    with a count and a use-by date). Status comes from the usage endpoint only when asked:
+    `?cedar_ember=1&skip_spend=1` → `cedar_ember` {eligible, ineligible_reason, at_limit, grants[],
+    next_grant_id, cooldown_until}; `?at_wall=1&skip_spend=1` → also `juniper_tide` {eligible,
+    ineligible_reason, arm, available, next_available_at, resets_per_week}. Claiming:
+    `POST /api/organizations/<orgUuid>/reset_rate_limits {program}` → `result` reset | already_used |
+    not_limited | ineligible | unavailable. **Asked from ccswitch, all four of the maintainer's accounts
+    answer `eligible: false, ineligible_reason: "surface"`, grants empty**: the server offers resets to
+    Claude Code's own surface, not to this client, so what the accounts hold cannot be read from here. On
+    the maintainer's active login the flags were off (`tengu_nifty_lemur` enabled false, `tengu_cedar_ember`
+    absent). The usage response also carries `extra_usage` and `spend` (paid usage credits); on the two
+    accounts read they are off with `can_toggle: false` and `can_purchase_credits: false`, so their shape
+    when on has not been seen.
 
 ## 3. Decisions
 
@@ -97,6 +125,20 @@ D12. **One writer at a time, no daemon, no IPC.** Tray and CLI both work on the 
 D13. **Logging in to the same email twice** updates that account; the key is `emailAddress`.
 D14. **Terms**: switching between subscriptions to avoid limits may fall under Anthropic's usage rules; that
     check is the user's, and a Team/Enterprise seat goes out of the pool (D8) unless they decide otherwise.
+
+D15. **Codex is shown, not switched.** The one Codex login on the computer gets a block of its own in the
+    state (`State.Codex`), with the same limit rows and alerts as an account, named "Codex <email>" (the
+    email may also be a Claude account). `auth.json` is read for each request and never written; its token
+    is never refreshed (as D2: its owner does that), so an expired one reads "unreadable: login expired —
+    run codex to renew it". Several Codex logins and switching between them are not built: nothing about
+    swapping `auth.json` under a running Codex has been checked.
+D16. **A limit reset is spent only by an explicit act, on fresh facts.** `ResetCodex` reads the limits first
+    and refuses when the read fails, no reset is available, or (without force) no limit is at the
+    auto-switch threshold; the tray offers the action only in that last case, on a current read. Nothing
+    spends a reset automatically. A reset just spent is noted (window and percent) until a read shows it:
+    Codex answers the read right after with the numbers from before (seen 2026-11-30), and those must not
+    offer a second reset. Claude's limit resets and paid usage credits (F9) are neither shown nor changed:
+    the server answers ccswitch "ineligible: surface", and ccswitch does not pass itself off as Claude Code.
 
 Alternatives rejected: Tauri/Electron (new stack, bigger binaries); `CLAUDE_CONFIG_DIR` per account (splits
 history and MCP logins); a details window in v1 (menu rows with bars carry the same facts; window is M2).
@@ -274,3 +316,10 @@ are individual subscriptions (`billingType: stripe_subscription`, the default "<
 admin), the work account included. A new account with any non-null `seatTier` starts out of the pool. The
 value a real Team seat carries has not been seen; a wrong positive only leaves an account out until
 `pool on`. Accounts already stored are not changed.
+2026-11-30 — Codex added (F8, D15, D16): its limits and limit resets in the tray and `status`, alerts like an
+account's, "Reset limit now" / `ccswitch codex reset`. Read live on the maintainer's login (weekly 100 %, 2
+resets available). Later that day the maintainer spent one from the tray: the call answered "reset" and the
+count went 2 → 1, but the read right after still said 100 % in the old window, so the tray kept offering the
+reset until the next read (0 %, new window, about two minutes later). Fixed: the spent reset is noted until a
+read shows it (D16), and the tray row is disabled while the call runs. Claude side (F9): it has limit resets
+too, through `/limit-reset` in Claude Code; ccswitch cannot read or use them ("ineligible: surface").

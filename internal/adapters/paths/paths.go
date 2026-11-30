@@ -19,6 +19,7 @@ const (
 	EnvDataDir   = "CCSWITCH_DATA_DIR"
 	EnvClaudeDir = "CCSWITCH_CLAUDE_DIR"
 	EnvClaudeBin = "CCSWITCH_CLAUDE_BIN"
+	EnvCodexDir  = "CCSWITCH_CODEX_DIR"
 )
 
 const app = "ccswitch"
@@ -54,6 +55,11 @@ func ClaudeConfigFile(dir string) string { return filepath.Join(dir, ".claude.js
 func ClaudeConfigFileBeside(claudeDir string) string {
 	return filepath.Join(filepath.Dir(filepath.Clean(claudeDir)), ".claude.json")
 }
+
+// CodexAuthFile is the Codex CLI's login file: auth.json in
+// CCSWITCH_CODEX_DIR when set, else in $CODEX_HOME (Codex's own override),
+// else in ~/.codex.
+func CodexAuthFile() (string, error) { return osEnv().codexAuthFile() }
 
 // ClaudeBin is the claude program: CCSWITCH_CLAUDE_BIN when set, else
 // "claude" found on PATH.
@@ -100,6 +106,19 @@ func (e env) claudeDir() (string, error) {
 		return dir, nil
 	}
 	return e.homeClaudeDir()
+}
+
+func (e env) codexAuthFile() (string, error) {
+	for _, k := range []string{EnvCodexDir, "CODEX_HOME"} {
+		if dir := e.getenv(k); dir != "" {
+			return filepath.Join(dir, "auth.json"), nil
+		}
+	}
+	home, err := e.homeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, ".codex", "auth.json"), nil
 }
 
 func (e env) homeClaudeDir() (string, error) {

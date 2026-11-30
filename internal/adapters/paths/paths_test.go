@@ -66,6 +66,27 @@ func TestHomeClaudeDirIgnoresTheOverride(t *testing.T) {
 	}
 }
 
+func TestCodexAuthFile(t *testing.T) {
+	cases := []struct {
+		name string
+		e    env
+		want string
+	}{
+		{"override wins", fakeEnv("linux", map[string]string{EnvCodexDir: "x", "CODEX_HOME": "ch"}, "h"), filepath.Join("x", "auth.json")},
+		{"codex's own override", fakeEnv("linux", map[string]string{"CODEX_HOME": "ch"}, "h"), filepath.Join("ch", "auth.json")},
+		{"home", fakeEnv("windows", nil, "h"), filepath.Join("h", ".codex", "auth.json")},
+	}
+	for _, c := range cases {
+		got, err := c.e.codexAuthFile()
+		if err != nil || got != c.want {
+			t.Errorf("%s: got %q, %v; want %q", c.name, got, err, c.want)
+		}
+	}
+	if _, err := fakeEnv("linux", nil, "").codexAuthFile(); err == nil {
+		t.Error("want an error without a home folder")
+	}
+}
+
 func TestConfigFiles(t *testing.T) {
 	dir := filepath.Join("h", ".claude")
 	if got, want := ClaudeConfigFileBeside(dir), filepath.Join("h", ".claude.json"); got != want {

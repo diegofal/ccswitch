@@ -18,7 +18,8 @@ const refreshAhead = 7 * 24 * time.Hour
 // Poll is one round of the poll loop (PLAN §4): capture the live login, read
 // the usage of every account that is due (the active one every PollActive,
 // the others every PollInactive; full = all of them now), post new alerts,
-// auto-switch when on, and check the Claude Code version every VersionEvery.
+// read the Codex login's limits, auto-switch when on, and check the Claude
+// Code version every VersionEvery.
 // An account whose read fails shows its error as its usage; that is not an
 // error of the poll.
 func (sw *Switcher) Poll(ctx context.Context, full bool) (domain.State, error) {
@@ -33,6 +34,7 @@ func (sw *Switcher) Poll(ctx context.Context, full bool) (domain.State, error) {
 			}
 		}
 		sw.alert(s, prev)
+		sw.pollCodex(s, full)
 		if s.set.Auto {
 			sw.auto(s)
 		}

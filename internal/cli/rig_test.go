@@ -43,6 +43,7 @@ type rig struct {
 	login    *testkit.FakeLoginStore
 	vault    *testkit.FakeVault
 	usage    *testkit.FakeUsageAPI
+	codex    *testkit.FakeCodex // no Codex login until a test gives it one
 	claude   *testkit.FakeClaude
 	releases *testkit.FakeReleases
 	notify   *testkit.FakeNotifier
@@ -60,6 +61,7 @@ func newRig(t *testing.T, emails ...string) *rig {
 		login:    &testkit.FakeLoginStore{},
 		vault:    &testkit.FakeVault{},
 		usage:    &testkit.FakeUsageAPI{Usages: map[string]domain.Usage{}, Errs: map[string]error{}},
+		codex:    &testkit.FakeCodex{Err: ports.ErrNoCodex, ResetCode: domain.CodexResetDone},
 		claude:   &testkit.FakeClaude{VersionOut: "2.1.300 (Claude Code)", Auth: map[string]ports.AuthStatus{}},
 		releases: &testkit.FakeReleases{Version: "2.1.319"},
 		notify:   &testkit.FakeNotifier{},
@@ -80,7 +82,7 @@ func newRig(t *testing.T, emails ...string) *rig {
 		}
 	}
 	sw := core.New(core.Deps{
-		Login: authFollows{r.login, r}, Vault: r.vault, Usage: r.usage, Claude: r.claude, Releases: r.releases,
+		Login: authFollows{r.login, r}, Vault: r.vault, Usage: r.usage, Codex: r.codex, Claude: r.claude, Releases: r.releases,
 		Notify: r.notify, Clock: r.clock, Lock: r.lock, Store: r.store, Log: &testkit.FakeLogger{},
 		ScratchDir: func() (string, error) {
 			d := filepath.Join(t.TempDir(), "login-scratch")

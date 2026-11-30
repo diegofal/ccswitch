@@ -19,7 +19,7 @@ const barWidth = 10
 //     home@example.net · Pro · not in the auto-switch pool
 //     unreadable: login expired — add it again
 //
-// then the auto-switch setting, the Claude Code versions, the undo offer and,
+// then the Codex login when there is one, the auto-switch setting, the Claude Code versions, the undo offer and,
 // when lastError, the last operation's error. A read older than
 // core.MaxAge carries "as of HH:MM" on every row, so an old number never
 // reads as current.
@@ -37,6 +37,9 @@ func writeStatus(w *out, st domain.State, set domain.Settings, now time.Time, la
 	}
 	for _, a := range domain.ByAvailability(others, set.ThresholdPercent, now) {
 		writeAccount(w, a, false, set, now)
+	}
+	if st.Codex != nil {
+		writeCodex(w, *st.Codex, set, now)
 	}
 	w.println()
 	if set.Auto {
@@ -67,7 +70,29 @@ func writeAccount(w *out, a domain.AccountState, active bool, set domain.Setting
 	}
 	w.printf("%s %s\n", marker, strings.Join(head, " · "))
 
-	u := a.Usage
+	writeUsage(w, a.Usage, set, now)
+}
+
+// writeCodex prints the Codex login like an account, and under its limits
+// the limit resets it can still spend.
+func writeCodex(w *out, c domain.CodexState, set domain.Settings, now time.Time) {
+	head := []string{"Codex"}
+	for _, s := range []string{c.Email, c.Plan} {
+		if s != "" {
+			head = append(head, s)
+		}
+	}
+	w.printf("  %s\n", strings.Join(head, " · "))
+	writeUsage(w, c.Usage, set, now)
+	if text := domain.CodexSpentText(c); text != "" {
+		w.println("    " + text)
+	}
+	if text := domain.CodexResetsText(c, now); text != "" {
+		w.printf("    %s · `ccswitch codex reset` uses one\n", text)
+	}
+}
+
+func writeUsage(w *out, u domain.Usage, set domain.Settings, now time.Time) {
 	switch {
 	case u.Err != "":
 		w.printf("    unreadable: %s (tried %s)\n", u.Err, clock(u.ReadAt))

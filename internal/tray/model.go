@@ -24,6 +24,7 @@ const (
 const (
 	ActUse       = "use" // Arg = the account's email
 	ActAuto      = "auto"
+	ActCodex     = "codex-reset"
 	ActUndo      = "undo"
 	ActAdd       = "add"
 	ActUpdate    = "update"
@@ -63,6 +64,7 @@ const (
 // running work and the autostart registration.
 type UI struct {
 	Updating     bool   // `claude update` is running
+	Resetting    bool   // a Codex limit reset is being spent
 	Autostart    bool   // registered to start at login
 	AutostartErr string // the registration could not be read
 }
@@ -87,7 +89,7 @@ const (
 // MenuModel is the tray menu for st (PLAN §4): the last error first, then
 // the active account and the others, the soonest usable again first
 // (domain.ByAvailability), each with all its limits, the
-// auto-switch and undo, adding an account, the Claude Code version, and
+// Codex login when there is one, the auto-switch and undo, adding an account, the Claude Code version, and
 // the app's own items.
 func MenuModel(st domain.State, set domain.Settings, now time.Time, maxAge time.Duration, ui UI) []Row {
 	var rows []Row
@@ -112,6 +114,10 @@ func MenuModel(st domain.State, set domain.Settings, now time.Time, maxAge time.
 	}
 	for _, a := range domain.ByAvailability(others, set.ThresholdPercent, now) {
 		rows = append(rows, accountRows(a, false, now, maxAge)...)
+	}
+	if st.Codex != nil {
+		rows = append(rows, sep())
+		rows = append(rows, codexRows(*st.Codex, set, now, maxAge, ui)...)
 	}
 	rows = append(rows, sep(),
 		Row{Kind: Check, Text: "Auto-switch at " + domain.PercentText(set.ThresholdPercent) + " %", Enabled: true, Checked: set.Auto, Action: ActAuto})
@@ -142,6 +148,36 @@ func accountRows(a domain.AccountState, active bool, now time.Time, maxAge time.
 	rows = append(rows, usageRows(a.Usage, now, maxAge)...)
 	if !active {
 		rows = append(rows, action(indent+"Use this account", ActUse, a.Email))
+	}
+	return rows
+}
+
+// codexRows are the Codex login: its limits like an account's, the limit
+// resets it can still spend, and the action that spends one, offered only
+// while the core would accept it (a limit at the auto-switch threshold on a
+// current read, and no reset already spent still waiting to show): a click
+// cannot be taken back. While one is being spent the row is disabled.
+func codexRows(c domain.CodexState, set domain.Settings, now time.Time, maxAge time.Duration, ui UI) []Row {
+	head := "Codex"
+	for _, s := range []string{c.Email, c.Plan} {
+		if s != "" {
+			head += " · " + s
+		}
+	}
+	percent, level := usageLevel(c.Usage, now, maxAge)
+	rows := []Row{bright(head, Mark{Shape: MarkDot, Level: level, Percent: percent})}
+	rows = append(rows, usageRows(c.Usage, now, maxAge)...)
+	if text := domain.CodexSpentText(c); text != "" {
+		rows = append(rows, bright(indent+text, Mark{}))
+	}
+	if text := domain.CodexResetsText(c, now); text != "" {
+		rows = append(rows, bright(indent+text, Mark{}))
+	}
+	switch {
+	case ui.Resetting:
+		rows = append(rows, Row{Kind: Action, Text: indent + "Resetting limit…", Action: ActCodex})
+	case c.Usage.Fresh(now, maxAge) && domain.CodexCanReset(c, set.ThresholdPercent):
+		rows = append(rows, action(indent+"Reset limit now (uses 1)", ActCodex, ""))
 	}
 	return rows
 }

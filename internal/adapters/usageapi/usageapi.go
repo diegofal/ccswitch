@@ -86,7 +86,7 @@ func (c *Client) Fetch(ctx context.Context, accessToken string) (domain.Usage, e
 	}
 	req.Header.Set("Authorization", "Bearer "+accessToken)
 	req.Header.Set("anthropic-beta", "oauth-2025-04-20")
-	body, err := c.do(req, "usage", accessToken)
+	body, err := send(c.http, c.userAgent, req, "usage", accessToken)
 	if err != nil {
 		return domain.Usage{}, err
 	}
@@ -116,7 +116,7 @@ func (c *Client) Refresh(ctx context.Context, refreshToken string) (domain.Token
 		return domain.Tokens{}, fmt.Errorf("token refresh: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	body, err := c.do(req, "token refresh", refreshToken)
+	body, err := send(c.http, c.userAgent, req, "token refresh", refreshToken)
 	if err != nil {
 		return domain.Tokens{}, err
 	}
@@ -138,12 +138,12 @@ func (c *Client) Refresh(ctx context.Context, refreshToken string) (domain.Token
 	return t, nil
 }
 
-// do sends req and returns the body of a 200. secret is the token the
+// send sends req and returns the body of a 200. secret is the token the
 // request carries: it is cut out of anything an error repeats.
-func (c *Client) do(req *http.Request, what, secret string) ([]byte, error) {
+func send(hc *http.Client, userAgent string, req *http.Request, what, secret string) ([]byte, error) {
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", c.userAgent)
-	resp, err := c.http.Do(req)
+	req.Header.Set("User-Agent", userAgent)
+	resp, err := hc.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %s", what, redact(err.Error(), secret))
 	}

@@ -25,6 +25,7 @@ type Deps struct {
 	Login    ports.LoginStore // the live login (~/.claude)
 	Vault    ports.Vault
 	Usage    ports.UsageAPI
+	Codex    ports.Codex // nil = ccswitch runs without the Codex part
 	Claude   ports.Claude
 	Releases ports.Releases
 	Notify   ports.Notifier

@@ -1,0 +1,44 @@
+{
+  "credits": [
+    {
+      "id": "RateLimitResetCredit_fake2",
+      "reset_type": "codex_rate_limits",
+      "is_supported_by_plan": true,
+      "status": "available",
+      "granted_at": "2026-11-26T05:56:17.039146Z",
+      "expires_at": "2026-12-26T05:56:17.039146Z",
+      "redeem_started_at": null,
+      "redeemed_at": null,
+      "title": "Full reset",
+      "description": "You've been granted one free rate limit reset."
+    },
+    {
+      "id": "RateLimitResetCredit_fake1",
+      "reset_type": "codex_rate_limits",
+      "is_supported_by_plan": true,
+      "status": "available",
+      "granted_at": "2026-11-12T22:24:43.443276Z",
+      "expires_at": "2026-12-12T22:24:43.443276Z",
+      "redeem_started_at": null,
+      "redeemed_at": null,
+      "title": "Full reset",
+      "description": "You've been granted one free rate limit reset."
+    },
+    {
+      "id": "RateLimitResetCredit_fake0",
+      "reset_type": "codex_rate_limits",
+      "is_supported_by_plan": true,
+      "status": "redeemed",
+      "granted_at": "2026-10-01T00:00:00Z",
+      "expires_at": "2026-11-01T00:00:00Z",
+      "redeem_started_at": "2026-10-20T00:00:00Z",
+      "redeemed_at": "2026-10-20T00:00:00Z",
+      "title": "Full reset",
+      "description": "You've been granted one free rate limit reset."
+    }
+  ],
+  "available_count": 2,
+  "total_earned_count": 0,
+  "immediate_reset_purchase_eligible": false,
+  "history_enabled": true
+}

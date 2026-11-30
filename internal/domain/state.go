@@ -45,6 +45,7 @@ type Undo struct {
 type State struct {
 	Active        string
 	Accounts      []AccountState
+	Codex         *CodexState     // nil when this computer has no Codex login
 	Fired         map[string]bool // alert keys sent
 	Undo          *Undo
 	Installed     string // claude --version

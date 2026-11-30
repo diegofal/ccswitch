@@ -81,6 +81,11 @@ Put the folder on your `PATH` if you want to type `ccswitch` anywhere (the examp
   opens the log.
 - When a newer Claude Code is on npm, the version row says so and offers **Update now** (`claude update`).
 
+- **Codex**, when the Codex CLI is logged in with a ChatGPT account on this computer, has its own block
+  under the accounts: its limits, and how many limit resets it can still spend (`2 limit resets available ·
+  first expires 12 Dec`). **Reset limit now (uses 1)** appears once a Codex limit is at the auto-switch
+  threshold (95 %) and spends one: the same thing as "Reset usage" in Codex. It cannot be taken back.
+
 Notifications: at 80 % and 95 % of each limit (once per reset window), when a limit is reached, when it is
 available again, on every automatic switch, and when an account's usage stops being readable.
 
@@ -94,6 +99,7 @@ available again, on every automatic switch, and when an account's usage stops be
     ccswitch remove <email>      forget an account (not the active one)
     ccswitch pool <email> on|off let auto-switch use the account, or not
     ccswitch auto on|off         switch by itself when the active account reaches the threshold
+    ccswitch codex reset         spend one of Codex's limit resets (--force: also under the threshold)
     ccswitch update              install the latest Claude Code
     ccswitch watch [--once]      poll until Ctrl-C (for a machine without the tray)
     ccswitch statusline          one line for Claude Code's status line
@@ -110,6 +116,22 @@ itself.
 **New `claude` sessions use the new account.** Whether a session that is already open follows the switch
 has not been checked yet (PLAN V3). To be sure, start a new session or `claude --continue`.
 
+## Codex
+
+ccswitch shows the one Codex login on this computer; it does not hold several or switch between them. It
+reads `~/.codex/auth.json` (or `$CODEX_HOME`) for each request and never writes it or refreshes its token:
+Codex does that when it runs. If the block says `unreadable: login expired — run codex to renew it`, open
+Codex once.
+
+After a reset Codex takes a moment to show the new numbers. Until it does, the block says `limit reset used
+12:18 · Codex still shows the numbers from before` and offers no second reset.
+
+Claude accounts have no reset row. Claude Code has limit resets of its own (its `/limit-reset` command, for
+the logins Anthropic has switched it on for), but the server only offers them to Claude Code itself: asked
+by ccswitch it answers "not eligible: surface". Use `/limit-reset` inside Claude Code when you are at a
+limit. Paid usage credits are turned on at claude.ai (Settings → Usage); ccswitch does not show or change
+them either.
+
 ## Your data
 
 | | Windows | macOS | Linux |
@@ -120,7 +142,9 @@ has not been checked yet (PLAN V3). To be sure, start a new session or `claude -
 The folder also holds `state.json` (last usage read), `settings.json` and `ccswitch.log`. No token is ever
 logged or printed. Tokens never leave the machine except to Anthropic: ccswitch calls `api.anthropic.com`
 (usage) and `console.anthropic.com` (token refresh for inactive accounts, when their access token has
-expired or a week before their refresh token would), and `registry.npmjs.org` for the latest Claude Code version. Nothing else.
+expired or a week before their refresh token would), and `registry.npmjs.org` for the latest Claude Code version.
+Codex's token goes only to `chatgpt.com/backend-api` (limits and limit resets), where Codex itself sends it.
+Nothing else.
 
 ## Troubleshooting
 
@@ -142,6 +166,7 @@ also the Keychain item `ccswitch-accounts`). Claude Code keeps whichever account
   real Mac: the Keychain item names Claude Code uses, whether ccswitch's writes stay readable by Claude Code,
   the menu bar icon, notifications from an unsigned app, and Gatekeeper on a downloaded zip (PLAN V5).
 - A session already open may keep the account it started with (PLAN V3, see above).
+- Codex's usage and limit-reset endpoints are Codex's own and undocumented too; the same rule applies.
 - The usage endpoint is Claude Code's own and undocumented. If its shape changes, accounts show "unreadable"
   rather than a wrong number.
 

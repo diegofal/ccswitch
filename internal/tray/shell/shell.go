@@ -48,14 +48,15 @@ type Options struct {
 }
 
 type shell struct {
-	o        Options
-	ctx      context.Context
-	app      *application.App
-	tray     *application.SystemTray
-	menu     *application.Menu
-	mu       sync.Mutex // one render at a time
-	updating atomic.Bool
-	drawnAt  time.Time // UpdatedAt of the state last drawn
+	o         Options
+	ctx       context.Context
+	app       *application.App
+	tray      *application.SystemTray
+	menu      *application.Menu
+	mu        sync.Mutex // one render at a time
+	updating  atomic.Bool
+	resetting atomic.Bool
+	drawnAt   time.Time // UpdatedAt of the state last drawn
 }
 
 // Run starts the tray app and blocks until the user quits or ctx ends.
@@ -161,7 +162,7 @@ func (s *shell) draw(st domain.State) {
 		set = domain.DefaultSettings()
 		st.LastError = joinErr(st.LastError, err.Error())
 	}
-	ui := tray.UI{Updating: s.updating.Load()}
+	ui := tray.UI{Updating: s.updating.Load(), Resetting: s.resetting.Load()}
 	if on, err := s.app.Autostart.IsEnabled(); err != nil {
 		ui.AutostartErr = err.Error()
 	} else {
@@ -228,6 +229,8 @@ func (s *shell) click(r tray.Row) {
 		s.op("use "+r.Arg, opTimeout, func(ctx context.Context) (domain.State, error) { return sw.Switch(ctx, r.Arg) })
 	case tray.ActAuto:
 		s.op("auto-switch", opTimeout, func(ctx context.Context) (domain.State, error) { return sw.SetAuto(ctx, !r.Checked) })
+	case tray.ActCodex:
+		s.codexReset()
 	case tray.ActUndo:
 		s.op("undo", opTimeout, sw.Undo)
 	case tray.ActRefresh:
@@ -258,6 +261,20 @@ func (s *shell) update() {
 		s.redraw()
 	}()
 	s.op("update", updateTimeout, s.o.Switcher.Update)
+}
+
+// codexReset spends a Codex limit reset with its row disabled: a second
+// click while the first runs must not spend a second one.
+func (s *shell) codexReset() {
+	if !s.resetting.CompareAndSwap(false, true) {
+		return
+	}
+	s.redraw()
+	defer func() {
+		s.resetting.Store(false)
+		s.redraw()
+	}()
+	s.op("codex limit reset", opTimeout, func(ctx context.Context) (domain.State, error) { return s.o.Switcher.ResetCodex(ctx, false) })
 }
 
 func (s *shell) autostart(on bool) {

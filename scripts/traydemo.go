@@ -80,9 +80,20 @@ func main() {
 	live := &testkit.FakeLoginStore{Login: vault.Accounts[0].Login, Mod: now}
 	notifier := shell.NewNotifier()
 	sw := core.New(core.Deps{
-		Login:      live,
-		Vault:      vault,
-		Usage:      usage,
+		Login: live,
+		Vault: vault,
+		Usage: usage,
+		Codex: &testkit.FakeCodex{ResetCode: domain.CodexResetDone,
+			State: domain.CodexState{Email: "dev@example.org", Plan: "plus", Resets: 2, ResetExpires: in(12 * day),
+				Usage: domain.Usage{Limits: []domain.Limit{
+					{Kind: "codex_primary_window", Group: "5-hour", Percent: 38, Severity: "normal", ResetsAt: in(2 * h), Active: true},
+					{Kind: "codex_secondary_window", Group: "weekly", Percent: 100, Severity: "normal", ResetsAt: in(day + 6*h), Active: true},
+				}}},
+			AfterReset: &domain.CodexState{Email: "dev@example.org", Plan: "plus", Resets: 1, ResetExpires: in(26 * day),
+				Usage: domain.Usage{Limits: []domain.Limit{
+					{Kind: "codex_primary_window", Group: "5-hour", Percent: 0, Severity: "normal", Active: true},
+					{Kind: "codex_secondary_window", Group: "weekly", Percent: 0, Severity: "normal", ResetsAt: in(7 * day), Active: true},
+				}}}},
 		Claude:     &testkit.FakeClaude{VersionOut: "2.1.300", UpdatedVersion: "2.1.321"},
 		Releases:   &testkit.FakeReleases{Version: "2.1.321"},
 		Notify:     &testkit.FakeNotifier{}, // no desktop toasts for made-up limits

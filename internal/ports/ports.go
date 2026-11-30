@@ -38,6 +38,20 @@ type UsageAPI interface {
 	Refresh(ctx context.Context, refreshToken string) (domain.Tokens, error)
 }
 
+// ErrNoCodex is what Codex returns, wrapped, when this computer has no
+// ChatGPT login of the Codex CLI: there is then nothing to show.
+var ErrNoCodex = errors.New("no Codex login")
+
+// Codex is the Codex CLI's login on this computer: its limits and its limit
+// resets. The login is read for each call and never written or refreshed:
+// Codex owns it. A refused token comes back as ErrUnauthorized.
+type Codex interface {
+	Usage(ctx context.Context) (domain.CodexState, error)
+	// Reset spends one limit reset and returns the endpoint's answer (the
+	// domain.CodexReset… codes).
+	Reset(ctx context.Context) (code string, err error)
+}
+
 // AuthStatus is `claude auth status --json`.
 type AuthStatus struct {
 	LoggedIn                                bool

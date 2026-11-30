@@ -16,14 +16,16 @@ test, and the build. Run the full Go suite before every commit.
 ## Hard rules
 
 1. **Never touch the real `~/.claude` or the real vault from tests or test copies.** Every binary honours
-   `CCSWITCH_DATA_DIR`, `CCSWITCH_CLAUDE_DIR`, `CCSWITCH_CLAUDE_BIN`; tests set them to temp folders; the
+   `CCSWITCH_DATA_DIR`, `CCSWITCH_CLAUDE_DIR`, `CCSWITCH_CLAUDE_BIN`, `CCSWITCH_CODEX_DIR`; tests set them to
+   temp folders; the
    arch test fails any `os.UserHomeDir` outside `internal/adapters/paths`. A real-login end-to-end run works
    on a *copy* of `~/.claude` and only with the account owner watching.
 2. **Secrets never leave the machine or reach a log.** Access and refresh tokens are not logged, not printed
    by the CLI, not in test fixtures. Fixtures use `usage-max20x.json` (no secrets) and made-up tokens.
 3. **Only `claudeAiOauth`, `organizationUuid` and `oauthAccount` are ever written to Claude Code's files.**
    Every other key is preserved byte for byte (test enforced). Writes are atomic (temp + rename, mode kept).
-4. **ccswitch never refreshes the active account's token** (PLAN D2).
+4. **ccswitch never refreshes the active account's token** (PLAN D2), and never writes Codex's `auth.json`
+   or refreshes its token (PLAN D15).
 5. **A failed read is shown, never hidden.** No stale number displayed as current, no empty catch.
 6. Red first: write the failing test, then the code. Front ends (tray, CLI, statusline) hold no logic.
 7. **No real information in the repo, ever.** No real email, name, company or account in code, tests,
@@ -50,4 +52,6 @@ test, and the build. Run the full Go suite before every commit.
 - Refresh tokens rotate. Snapshot the live login before switching or the previous account's stored refresh
   token may be dead.
 - The usage endpoint is undocumented: `limits[]` is the part we rely on; everything else is optional.
+- A Codex limit reset is scarce and cannot be taken back. Never call the real consume endpoint to try
+  something; the fake (`testkit.FakeCodex`) and httptest cover it.
 - Defender ML sometimes quarantines tiny stripped Go test binaries: build test helpers unstripped.

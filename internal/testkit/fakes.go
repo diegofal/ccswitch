@@ -21,6 +21,7 @@ var (
 	_ ports.LoginStore = (*FakeLoginStore)(nil)
 	_ ports.Vault      = (*FakeVault)(nil)
 	_ ports.UsageAPI   = (*FakeUsageAPI)(nil)
+	_ ports.Codex      = (*FakeCodex)(nil)
 	_ ports.Claude     = (*FakeClaude)(nil)
 	_ ports.Releases   = (*FakeReleases)(nil)
 	_ ports.Notifier   = (*FakeNotifier)(nil)
@@ -354,11 +355,54 @@ func cloneState(s domain.State) domain.State {
 		s.Accounts[i].Usage.Limits = slices.Clone(s.Accounts[i].Usage.Limits)
 	}
 	s.Fired = maps.Clone(s.Fired)
+	if s.Codex != nil {
+		c := *s.Codex
+		c.Usage.Limits = slices.Clone(c.Usage.Limits)
+		s.Codex = &c
+	}
 	if s.Undo != nil {
 		u := *s.Undo
 		s.Undo = &u
 	}
 	return s
+}
+
+// FakeCodex is the Codex login. Usage answers State, or Err; Reset answers
+// ResetCode, or ResetErr, and after a "reset" answer State becomes
+// AfterReset when that is set.
+type FakeCodex struct {
+	mu         sync.Mutex
+	State      domain.CodexState
+	Err        error
+	ResetCode  string
+	ResetErr   error
+	AfterReset *domain.CodexState
+	Calls      []string // "usage", "reset"
+}
+
+func (c *FakeCodex) Usage(context.Context) (domain.CodexState, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.Calls = append(c.Calls, "usage")
+	if c.Err != nil {
+		return domain.CodexState{}, c.Err
+	}
+	st := c.State
+	st.Usage.Limits = slices.Clone(st.Usage.Limits)
+	return st, nil
+}
+
+func (c *FakeCodex) Reset(context.Context) (string, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.Calls = append(c.Calls, "reset")
+	if c.ResetErr != nil {
+		return "", c.ResetErr
+	}
+	if c.ResetCode == domain.CodexResetDone && c.AfterReset != nil {
+		c.State = *c.AfterReset
+	}
+	return c.ResetCode, nil
 }
 
 // FakeLogger collects every line.
