@@ -79,6 +79,9 @@
     }
   ],
   "sharedResources": [],
+  "autopilot": {
+    "enabled": true
+  },
   "gates": {
     "acceptedVersion": "0.95.45",
     "off": [
