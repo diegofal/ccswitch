@@ -1,6 +1,6 @@
 # ccswitch — plan
 
-Written 2026-11-09 by Fable, from facts checked on the maintainer's PC. Opus builds. Status table at the end.
+Written 2026-11-09 by Fable, from facts checked on the maintainer's PC. Opus builds. Status by date at the end (§8).
 
 ## 1. What it is
 
@@ -149,8 +149,8 @@ history and MCP logins); a details window in v1 (menu rows with bars carry the s
 ## 4. Architecture
 
 ```
-cmd/ccswitch/          CLI: status | use <acct> | add | remove | auto on|off | pool <acct> on|off
-                            | update | watch | statusline
+cmd/ccswitch/          CLI: status | check | use <acct> | undo | add | remove <acct> | auto on|off
+                            | pool <acct> on|off | codex reset | update | watch | statusline | version
 cmd/ccswitch-app/      Tray (Wails v3 systray + notifications service + autostart)
 internal/wiring/       the core on the real adapters, built once for both programs
 internal/domain/       Account, Usage, Limit, PatchCredentials, PatchConfig, Binding, Decide, Alerts,
@@ -231,7 +231,7 @@ Reads state.json only. Snippet for `~/.claude/settings.json` in README.
 ## 5. TDD plan
 
 Red first in every work package; `task ci` (fmt, vet, golangci-lint, tests with coverage gates: ≥ 90 % on domain, ≥ 85 % on
-domain and core, arch test, build) must pass before merge. Tests never touch `~/.claude` or the real vault
+every other gated package (`scripts/covergate.go`), arch test, build) must pass before merge. Tests never touch `~/.claude` or the real vault
 (the env overrides above; the arch test fails any `os.UserHomeDir` call outside `internal/adapters/paths`).
 
 Domain tests (table-driven):
@@ -262,17 +262,23 @@ same from the tray on the test copy. Only after this does the real `~/.claude` g
 
 ## 6. Verifications the build must perform (facts not yet established)
 
+Where each stands (from §8): V1, V2 and V6 passed on 2026-11-09. V3, V4 and V5 are open; what each
+costs meanwhile and what would close it is in [docs/debt-register.md](docs/debt-register.md).
+
 - V1 `claude auth login` in a scratch `CLAUDE_CONFIG_DIR` writes `.credentials.json` and `.claude.json`
   there (if `.claude.json` stays at `~/`, harvest `oauthAccount` from `auth status --json` instead).
+  **Passed 2026-11-09.**
 - V2 After A→B→A the A tokens still work (Claude Code did not revoke them on login). If they don't, the
   switcher must refresh A immediately after capture-from-scratch, before anything else can revoke.
+  **Passed 2026-11-09** (A→B→A within 15 s, both tokens still read usage).
 - V3 Does a running `claude` session pick up swapped tokens? Test: long interactive session, switch, send a
   message, check which account's usage moved. Outcome decides the notification text ("new sessions and
-  `claude --continue`" vs nothing).
-- V4 Refresh endpoint (F4) works for an inactive account and returns a new refresh token.
+  `claude --continue`" vs nothing). **Open.**
+- V4 Refresh endpoint (F4) works for an inactive account and returns a new refresh token. **Open.**
 - V5 macOS: Keychain item name/shape and `security` adapter; notifications from an unsigned Wails app.
-  Ships untested until a Mac is available; the tray is still built for darwin in CI.
+  Ships untested until a Mac is available; the tray is still built for darwin in CI. **Open.**
 - V6 `claude update` run from a process without a console (tray) installs and `--version` changes.
+  **Passed 2026-11-09** ("Update now" installed 2.1.319).
 
 ## 7. Work packages and order
 

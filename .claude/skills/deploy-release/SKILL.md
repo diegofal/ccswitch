@@ -39,7 +39,7 @@ green on the pull request": the commit on `main` is a different tree than any pu
 against.
 
 Then settle the version with the person: the last tag is `git describe --tags --abbrev=0`, and what
-the new one carries is `git log --oneline <last tag>..origin/main`. How a version number is chosen
+the new one carries is `git log --oneline <last tag>..HEAD`, the commit this worktree is on. How a version number is chosen
 is not written down anywhere in this repository; ask, do not pick.
 
 Move the entries under "Unreleased" in `CHANGELOG.md` under the new tag and its date, in a pull
@@ -47,15 +47,18 @@ request of its own that merges before the tag, so the tag carries its own change
 
 ## 1. Parity: the commit CI has seen
 
-There is no rung below a release. Parity here is that the commit about to be tagged is the head of
-`origin/main` and that its `ci` run on GitHub is green on all three operating systems:
+There is no rung below a release. Parity here is that the commit about to be tagged is still the
+head of `origin/main`, fetched again now, and that its `ci` run on GitHub is green on all three
+operating systems:
 
 ```bash
+git fetch origin
 git rev-parse HEAD origin/main
 gh run list --repo diegofal/ccswitch --workflow ci.yml --branch main --limit 5 --json headSha,conclusion,status,createdAt
 ```
 
-If the newest run for that sha is not `success`, or is still running, STOP. This PC proves Windows
+If the two shas differ, `main` moved since the preflight: STOP and start again from step 0 on the
+new head. If the newest run for that sha is not `success`, or is still running, STOP. This PC proves Windows
 only; the macOS and Linux legs are proven nowhere else. A tag on a red commit produces a failed
 `release` run and no zips.
 
@@ -78,7 +81,8 @@ git tag -a v<X.Y.Z> -m "<what this release is, one line>" <sha>
 GH_TOKEN=$(gh auth token --user diegofal) git push origin v<X.Y.Z>
 ```
 
-An annotated tag, as `v0.1.0` is. The account is named on the command (working agreements,
+`<sha>` is the full sha confirmed in step 2, typed out: never `HEAD` or `origin/main`, which may
+have moved since. An annotated tag, as `v0.1.0` is. The account is named on the command (working agreements,
 section 4). No real name, address or company in the tag message (CLAUDE.md hard rule 7).
 
 Then follow the run to completion. Do not report success from the push returning:
@@ -103,13 +107,16 @@ Two checks, and both are needed:
    data folder pointed somewhere empty, so the real login and vault are not opened:
 
    ```bash
-   mkdir -p /d/tmp/ccswitch-release-check/v<X.Y.Z> && cd /d/tmp/ccswitch-release-check/v<X.Y.Z>
-   gh release download v<X.Y.Z> --repo diegofal/ccswitch --pattern '*windows.zip'
-   unzip -o ccswitch-v<X.Y.Z>-windows.zip -d bin
-   CCSWITCH_DATA_DIR="$PWD/data" CCSWITCH_CLAUDE_DIR="$PWD/claude/.claude" CCSWITCH_CODEX_DIR="$PWD/codex" ./bin/ccswitch.exe version
+   (
+     mkdir -p /d/tmp/ccswitch-release-check/v<X.Y.Z> && cd /d/tmp/ccswitch-release-check/v<X.Y.Z> &&
+     gh release download v<X.Y.Z> --repo diegofal/ccswitch --pattern '*windows.zip' &&
+     unzip -o ccswitch-v<X.Y.Z>-windows.zip -d bin &&
+     CCSWITCH_DATA_DIR="$PWD/data" CCSWITCH_CLAUDE_DIR="$PWD/claude/.claude" CCSWITCH_CODEX_DIR="$PWD/codex" ./bin/ccswitch.exe version
+   )
    ```
 
-   It must print `ccswitch v<X.Y.Z>`: `task build` stamps `git describe --tags` into the binary and
+   The parentheses keep the `cd` inside the check, so the commands after it still run in the release
+   worktree. It must print `ccswitch v<X.Y.Z>`: `task build` stamps `git describe --tags` into the binary and
    the workflow checks out with full history. It was first run on 2026-12-02 on the `v0.1.0` zip,
    which printed `ccswitch v0.1.0` (`docs/runbook.md`). If it prints anything else, say exactly
    what it printed.
@@ -125,7 +132,13 @@ the two commands exactly as run, the run id and its result, the outcome of both 
 and that it cannot be recalled once downloaded. Add an entry to the day's file in `docs/work-log/`.
 Both go in through a pull request like any other change.
 
-Then remove the release worktree: `git worktree remove ../ccswitch-release-<X.Y.Z>`.
+Then remove the release worktree. Run this from inside it, as one line: it notes where the worktree
+is, steps out to the main checkout (a worktree is not removed from within), and removes it by that
+path:
+
+```bash
+wt="$PWD" && cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && git worktree remove "$wt"
+```
 
 ## Report
 
