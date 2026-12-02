@@ -83,7 +83,7 @@
     "enabled": true
   },
   "gates": {
-    "acceptedVersion": "0.95.45",
+    "acceptedVersion": "0.95.48",
     "off": [
       { "gate": "rollback-gate.cjs", "reason": "No staging environment to rehearse a rollback on: the only thing that ships is a GitHub release cut from a v* tag, and a bad release is answered by a newer tag, not by rolling an environment back. Decided at install, 2026-12-01, on Diego's standing instruction to take the recommended answer." }
     ]
