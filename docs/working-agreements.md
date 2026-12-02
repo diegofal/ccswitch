@@ -18,9 +18,10 @@
   install.declinedRules: the four that need a tracker, because this repository has none.
 
   Read this before trusting section 3: until this install, every change here was committed to main
-  and pushed, with no pull request (git history, and GitHub lists none). The pull request, review
-  and sign-off rules were adopted because the repository is on GitHub and they can apply; they are
-  new practice here, not a description of the past.
+  and pushed, with no pull request (git history, and GitHub lists none). The pull request and review
+  rules were adopted because the repository is on GitHub and they can apply; they are new practice
+  here, not a description of the past. A person's sign-off before a merge was adopted with them on
+  2026-12-01 and turned off by Diego on 2026-12-02 (section 3 says what a merge needs now).
 -->
 
 How work happens on ccswitch. These apply to everyone, and they apply identically whether a
@@ -174,8 +175,12 @@ uncommitted changes, no unpushed commits (`git log @{u}..`), no stash you care a
 
 <!-- zero:rule pr.review-before-merge since=0.94.184 section=3 -->
 **Review before merge.** Nothing merges to `main` until its pull request's head commit
-carries a recorded code review, or a skip with its reason. Where this team asks for a person's
-sign-off, that sign-off is on the same head commit too, and merging is still its own explicit yes.
+carries a recorded code review, or a skip with its reason. That is all a merge needs here: no
+person's sign-off and no separate yes to the merge. Diego, the only developer and the approver named
+in `.claude/rules/approvers.json`, decided this in session on 2026-12-02, for protected paths too;
+the file keeps his name as who would sign if the sign-off is turned back on. A session on autopilot
+goes from a passing review to the merge. It still stops for a release, an irreversible destructive
+action, a stakeholder decision, and a review still failing at its round budget.
 <!-- /zero:rule -->
 
 <!-- zero:rule review.rounds-are-a-persons since=0.94.200 section=3 -->
@@ -247,7 +252,8 @@ knowledge until it is expensive.
 The line for asking is not difficulty, it is **reversibility and reach**:
 
 - **A question is not a work order.** "Could we...?" gets an answer, not an unrequested change.
-- **Merging is its own approval.** Explicit, per pull request, every time. Green CI is never consent.
+- **A merge asks for a recorded review, not for a yes.** The rule is in section 3 (review before
+  merge). Green CI is never that review.
 - **Every write to a shared surface gates separately.** The GitHub repository (a push to `main`, a
   tag, a release, a setting), a chat channel, and the real login on this machine, which every open
   Claude Code session shares. Approval for one write is not approval for the next, and a broad

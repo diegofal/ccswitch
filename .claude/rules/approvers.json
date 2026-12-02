@@ -1,8 +1,10 @@
 {
-  "why": "Who may sign a pull request's head off before it merges. Written by /zero autonomy on 2026-12-01. Nobody was interviewed: diegofal is the repository's owner on GitHub and the only developer, and merges were to be answered with the recommended option, which is that a person signs them off. scripts/approval-gate.cjs reads it: a merge needs a sign-off from one of these people on the head being merged unless required is false, and a merge touching a protected path needs one whatever required says, unless protected is false beside a false required.",
-  "rule": "Nothing merges until one of these people has signed its head off.",
+  "why": "Who would sign a pull request's head off if the sign-off were asked for. Written by /zero autonomy on 2026-12-01 with the sign-off on. Turned off on 2026-12-02: Diego, the only developer and the approver named here, decided in session that a merge needs neither his sign-off nor his saying merge, for pull requests touching a protected path too; a recorded code review (or a recorded skip) on the head is what a merge needs, and autopilot takes it from there. scripts/approval-gate.cjs reads this file: with required false it asks for no sign-off, and with protected false beside it a merge touching a protected path asks for none either. Such merges are still written to the event trace as overrides. To turn the sign-off back on, set required to true (or remove it) in a reviewed pull request.",
+  "rule": "Nothing asks for a sign-off before a merge; the people named here are who would sign if it is turned back on.",
   "marker": "zero:approved",
   "checkedOn": "2026-12-01: diegofal is the owner in the origin remote (github.com/diegofal/ccswitch) and the tagger of v0.1.0.",
+  "required": false,
+  "protected": false,
   "approvers": [
     {
       "login": "diegofal",

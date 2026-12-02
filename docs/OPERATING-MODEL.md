@@ -34,9 +34,9 @@ through it.
 
 **Direction.** What gets built, and in what order. A session proposing work is a proposal.
 
-**Merges.** Each one an explicit, per-pull-request approval, on a head that carries a recorded code
-review and his sign-off (`.claude/rules/approvers.json` names `diegofal`). Green CI is never
-consent.
+**Merges.** No longer a gate he holds one by one: since his decision of 2026-12-02 a merge needs the
+recorded code review on its head and nothing from him. The rule is "Review before merge" in the
+[working agreements](working-agreements.md), section 3. Green CI is never that review.
 
 **Releases.** Every `v*` tag is its own explicit yes, given immediately before the push. A release
 cannot be recalled once somebody has downloaded it.
@@ -61,7 +61,7 @@ answer is to ask, and then to write down what was decided.
 | A request's scope is ambiguous | Diego | The session says it back and names the ambiguity |
 | A test fails | The session | Fixes it, or reports it unfixed; never reports around it |
 | A design changes during review | Diego | The session updates the changelog entry in the same pull request |
-| A pull request is ready | Diego signs off and says merge | The session reports what verified it, and on which OS |
+| A pull request is ready | The recorded code review on its head | The session merges on a passing review and reports what verified it, and on which OS |
 | A release is due | Diego confirms | The session runs `deploy-release` and asserts the version |
 | A fact only a real account can give | Diego runs it | The session writes the exact question, then turns the answer into a fixture |
 | Another session moved the shared checkout | The session | Works in its own worktree; never switches the branch back |
@@ -86,8 +86,9 @@ users have it, and only the Windows build is ever run by a person before it ship
 
 `.claude/rules/worker-ceiling.json` says what a board worker may do on its own past its open pull
 request. It opens the three bookkeeping actions (the handover, the work-log pull request, the review
-ledger push); the handover has no ticket to move while there is no tracker. Signing off, merging,
-releasing and everything else stay closed.
+ledger push); the handover has no ticket to move while there is no tracker. Merging, releasing and
+everything else stay closed to a board worker; that list is about headless workers, not about a
+person's session.
 
 ## Why this is written down at all
 

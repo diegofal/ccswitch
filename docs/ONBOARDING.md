@@ -15,8 +15,8 @@ ccswitch, read the [README](../README.md) instead.
    before your first pull request.
 2. **[CLAUDE.md](../CLAUDE.md)**: the hard rules about the real login, and the pitfalls. Short, and
    the part of this repository where a mistake logs somebody out.
-3. **[docs/OPERATING-MODEL.md](OPERATING-MODEL.md)**, who holds what. Explains why a merge and a
-   release each need an explicit yes.
+3. **[docs/OPERATING-MODEL.md](OPERATING-MODEL.md)**, who holds what. Explains why a release needs
+   an explicit yes and a merge needs a recorded review instead.
 4. **[PLAN.md](../PLAN.md)** §2, §3 and §6, and **the last week of `docs/work-log/`**. The first is
    what the design rests on; the second shows what is actually being worked on. (PLAN §8 is the
    build history up to 2026-11-30; the work log continues it.)
@@ -72,7 +72,8 @@ Two things surprise people:
 - **The failing test comes first**, and you watch it fail before writing the implementation. Not a
   formality: a test that passes before the code exists is testing nothing, and this is how you find
   out.
-- **Merging is a separate approval**, every time, and so is a release. Green CI is not consent.
+- **A merge needs a recorded code review on its head, and nothing else** (working agreements,
+  section 3). A release is still a separate approval, every time. Green CI is neither.
 
 ## 4. Where the record lives
 
