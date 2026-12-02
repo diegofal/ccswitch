@@ -110,9 +110,8 @@ Two checks, and both are needed:
    ```
 
    It must print `ccswitch v<X.Y.Z>`: `task build` stamps `git describe --tags` into the binary and
-   the workflow checks out with full history. This check follows from `Taskfile.yml` and
-   `internal/cli/cli.go`; as of 2026-12-01 nothing records it having been run on a published zip, so
-   the first run of it is also the proof that it works. If it prints anything else, say exactly
+   the workflow checks out with full history. It was first run on 2026-12-02 on the `v0.1.0` zip,
+   which printed `ccswitch v0.1.0` (`docs/runbook.md`). If it prints anything else, say exactly
    what it printed.
 
 A green run and a release page both survive a build that stamped the wrong version. This step is

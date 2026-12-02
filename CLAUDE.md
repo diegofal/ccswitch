@@ -121,8 +121,9 @@ publishing anything. Made-up data for development comes from **seed-test-data**.
 
 How a release is proven: the tag on GitHub points at the intended commit, the `release` run for it
 succeeded, and the `ccswitch` in the zip prints `ccswitch <tag>` for `ccswitch version` (`task build` stamps
-`git describe --tags` into `main.version`). The last of those follows from `Taskfile.yml` and
-`internal/cli/cli.go`; nothing in the repository records it having been checked against a published zip.
+`git describe --tags` into `main.version`). The last of those was first run on 2026-12-02, on the
+published `v0.1.0` Windows zip and on a build of the tag from source: both printed `ccswitch v0.1.0`
+([docs/runbook.md](docs/runbook.md)). The macOS and Linux zips have never been run.
 
 The binaries are not signed (README). `v0.1.0` (2026-11-09) is the only release so far.
 

@@ -69,8 +69,9 @@ Two checks:
    ```
 
    It must print `ccswitch v<X.Y.Z>`. This follows from `Taskfile.yml` (`git describe --tags` stamped
-   into `main.version`) and `internal/cli/cli.go`; as of 2026-12-01 nothing records it having been
-   run on a published zip. If it prints something else, report exactly what.
+   into `main.version`) and `internal/cli/cli.go`, and was first run on 2026-12-02 on the `v0.1.0`
+   zip, which printed `ccswitch v0.1.0` (`docs/runbook.md`). If it prints something else, report
+   exactly what.
 
 If they do not match, the release is not what was intended. Say so and stop; everything below would
 be describing a different build.

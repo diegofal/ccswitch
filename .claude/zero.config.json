@@ -74,7 +74,7 @@
       "promotion": "manual",
       "trigger": "git tag -a v<X.Y.Z> -m \"<what this release is>\" <sha> && git push origin v<X.Y.Z> (release.yml then runs the whole CI matrix and attaches one zip per OS to the GitHub release of the tag)",
       "healthCheck": "gh release view v<X.Y.Z> --repo diegofal/ccswitch --json tagName,isDraft,publishedAt,assets --jq '{tagName,isDraft,publishedAt,assets:[.assets[].name]}'",
-      "versionAssertion": "Two checks. (1) The tag: git ls-remote origin 'refs/tags/v<X.Y.Z>^{}' prints the intended commit (for a lightweight tag, refs/tags/v<X.Y.Z> itself), and the release run for that tag (gh run list --workflow release.yml) ended in success. (2) The binary: the ccswitch in the downloaded zip prints 'ccswitch v<X.Y.Z>' for 'ccswitch version', because Taskfile.yml stamps main.version from git describe --tags and the workflow checks out with fetch-depth 0. Check (2) follows from Taskfile.yml and internal/cli/cli.go; nothing in the repository records it having been run against a published zip.",
+      "versionAssertion": "Two checks. (1) The tag: git ls-remote origin 'refs/tags/v<X.Y.Z>^{}' prints the intended commit (for a lightweight tag, refs/tags/v<X.Y.Z> itself), and the release run for that tag (gh run list --workflow release.yml) ended in success. (2) The binary: the ccswitch in the downloaded zip prints 'ccswitch v<X.Y.Z>' for 'ccswitch version', because Taskfile.yml stamps main.version from git describe --tags and the workflow checks out with fetch-depth 0. Check (2) was first run on 2026-12-02 on the published v0.1.0 Windows zip, which printed 'ccswitch v0.1.0' (docs/runbook.md); the macOS and Linux zips cannot be run on this PC.",
       "shared": false
     }
   ],

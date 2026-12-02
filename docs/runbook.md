@@ -76,6 +76,45 @@ _Nothing pending._
   **Reversible?** How to undo it, or a plain statement that it cannot be undone.
 -->
 
+### 2026-12-02 — The v0.1.0 Windows zip prints its tag
+
+Nothing was published or changed on GitHub; it is here because it is the first recorded run of the
+second half of the version assertion (the binary, not the tag).
+
+| | |
+| --- | --- |
+| **Environment** | release (GitHub `diegofal/ccswitch`), read only; and a local build on this PC |
+| **Who** | A Claude session, for Diego |
+| **Why** | That a release zip's `ccswitch version` prints its tag followed from `Taskfile.yml` and `internal/cli/cli.go` and had never been recorded as run. |
+
+```bash
+# As run, with the shell variable that held the folder written out.
+# 1. The published zip, in a new empty folder, on empty data folders.
+mkdir -p /d/tmp/ccswitch-debt/published-v0.1.0 && cd /d/tmp/ccswitch-debt/published-v0.1.0
+gh release download v0.1.0 --repo diegofal/ccswitch --pattern '*windows.zip'
+sha256sum ccswitch-v0.1.0-windows.zip
+unzip -o ccswitch-v0.1.0-windows.zip -d bin
+CCSWITCH_DATA_DIR="$PWD/data" CCSWITCH_CLAUDE_DIR="$PWD/claude/.claude" CCSWITCH_CODEX_DIR="$PWD/codex" ./bin/ccswitch.exe version
+git -C /d/pocs/_wt/ccswitch-zero ls-remote origin 'refs/tags/v0.1.0^{}'
+
+# 2. The same from source: a clone at the tag, built by the tag's own Taskfile (Go 1.26.10 first on PATH).
+git clone -q --branch v0.1.0 /d/pocs/_wt/ccswitch-zero /d/tmp/ccswitch-debt/vcheck/src
+cd /d/tmp/ccswitch-debt/vcheck/src
+git describe --tags --always --dirty
+task build
+CCSWITCH_DATA_DIR=/d/tmp/ccswitch-debt/vcheck/run/data CCSWITCH_CLAUDE_DIR=/d/tmp/ccswitch-debt/vcheck/run/claude/.claude CCSWITCH_CODEX_DIR=/d/tmp/ccswitch-debt/vcheck/run/codex ./bin/ccswitch.exe version
+```
+
+**Outcome.** 1: the zip (sha256 `ce121dd3194d45d3396649d0b41b35e3e0f6c9318def818c113b2e3d550443cf`)
+holds `ccswitch.exe` and `ccswitch-app.exe`; `version` printed `ccswitch v0.1.0`, exit 0, and wrote
+nothing into the three folders; `ls-remote` printed `4363502d9ef25ec2964e0e419722e598b052e942`, the
+commit the entry below names. 2: `git describe` printed `v0.1.0`, `task build` ran
+`go build -trimpath -ldflags "-X main.version=v0.1.0"` for both programs, and `version` printed
+`ccswitch v0.1.0`, exit 0. Not proven: the macOS and Linux zips, which cannot be run on this PC, and
+`ccswitch-app.exe`, whose version is only in the first line it logs.
+
+**Reversible?** Nothing to undo; the two folders under `/d/tmp/ccswitch-debt` can be deleted.
+
 ### 2026-11-09 — The repository is public
 
 Written on 2026-12-02 from what GitHub shows, not at the time it ran.
@@ -123,7 +162,8 @@ Written on 2026-12-01 from what git and GitHub still show, not at the time it ra
 
 **Outcome.** The `release` run for `v0.1.0` succeeded (run 42722418169, 3m7s, 2026-11-09T23:40:57Z)
 and the release was published at 2026-11-09T23:44:01Z; GitHub lists it as Latest. Whether a
-downloaded zip was opened and its `ccswitch version` read is not recorded anywhere.
+downloaded zip was opened and its `ccswitch version` read was not recorded at the time; it was read
+on 2026-12-02, in the entry "The v0.1.0 Windows zip prints its tag" above.
 
 **Reversible?** A release and its tag can be deleted on GitHub, but a zip somebody already
 downloaded cannot be recalled. A bad release is answered by a newer tag.
