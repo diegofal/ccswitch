@@ -57,8 +57,17 @@ git rev-parse HEAD origin/main
 gh run list --repo diegofal/ccswitch --workflow ci.yml --branch main --limit 5 --json headSha,conclusion,status,createdAt
 ```
 
-If the two shas differ, `main` moved since the preflight: STOP and start again from step 0 on the
-new head. If the newest run for that sha is not `success`, or is still running, STOP. This PC proves Windows
+If the two shas differ, `main` moved since the preflight, which is the normal case right after the
+changelog pull request merges: STOP and run the preflight again on the new head, in the worktree
+that already exists rather than adding it a second time:
+
+```bash
+git fetch origin
+git checkout --detach origin/main
+task ci
+```
+
+Then come back to this step. If the newest run for that sha is not `success`, or is still running, STOP. This PC proves Windows
 only; the macOS and Linux legs are proven nowhere else. A tag on a red commit produces a failed
 `release` run and no zips.
 
