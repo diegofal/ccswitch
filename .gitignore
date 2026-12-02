@@ -9,3 +9,10 @@ coverage.out
 !.claude/rules/
 !.claude/skills/
 !.claude/scripts/
+
+# Zero procedures: what install.cjs --shims writes with this machine's paths in it
+.claude/skills/review-pr/
+.claude/skills/start-ticket/
+.claude/skills/finish-ticket/
+.claude/skills/explain/
+.agents/skills/
