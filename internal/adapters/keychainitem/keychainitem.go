@@ -1,5 +1,7 @@
 // Package keychainitem is one generic password in the macOS login keychain,
-// read and written through the `security` program, so ccswitch needs no cgo.
+// read and written through the `security` program, so the keychain costs no
+// cgo and the CLI stays pure Go on macOS (the tray there needs cgo anyway,
+// for Wails).
 // The program is an injected Runner: tests fake its output on any OS.
 package keychainitem
 

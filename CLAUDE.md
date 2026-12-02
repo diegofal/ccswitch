@@ -2,8 +2,9 @@
 
 ## What this is
 
-Tray app + CLI (Go 1.26, Wails v3.0.0, pure Go, no cgo) that holds several Claude Code logins, shows their
-limits, warns, switches, and updates Claude Code. It also shows the one Codex login's limits and limit
+Tray app + CLI (Go 1.26, Wails v3.0.0; the CLI is pure Go everywhere, the tray is pure Go on Windows and
+needs cgo on Linux and macOS) that holds several Claude Code logins, shows their limits, warns, switches,
+and updates Claude Code. It also shows the one Codex login's limits and limit
 resets. The people who use it download a release zip or build it from source; on this PC it is used daily
 (README). If it wrote the wrong thing, Claude Code would be logged out or its MCP logins lost, which is what
 the hard rules below are about.
@@ -148,9 +149,13 @@ something). `task ci`, the test suites and the demo tray are not runbook-worthy.
 - A Codex limit reset is scarce and cannot be taken back. Never call the real consume endpoint to try
   something; the fake (`testkit.FakeCodex`) and httptest cover it.
 - Defender ML sometimes quarantines tiny stripped Go test binaries: build test helpers unstripped.
-- **"Pure Go, no cgo" is true of the CLI and of the Windows tray only.** `ci.yml` says the tray needs cgo
-  on Linux (`libgtk-4-dev`, `libwebkitgtk-6.0-dev`, which the first Ubuntu CI run failed without) and uses
-  the runner's Xcode tools on macOS.
+- **"Pure Go, no cgo" is true of the CLI and of the Windows tray only.** Checked 2026-12-02 by
+  cross-compiling with `CGO_ENABLED=0`: `./cmd/ccswitch` builds for Windows, Linux and macOS;
+  `./cmd/ccswitch-app` builds for Windows and fails for Linux and macOS inside Wails v3
+  (`pkg/application`, whose files for those two are cgo). So the tray there needs a C toolchain:
+  `libgtk-4-dev` and `libwebkitgtk-6.0-dev` on Linux (the first Ubuntu CI run failed without them), the
+  Xcode command line tools on macOS (`ci.yml`). `Taskfile.yml` sets no `CGO_ENABLED`, so `task build`
+  takes Go's default: on for a native build when a C compiler is on `PATH`, off otherwise (off on this PC).
 - **macOS has never run it.** It builds in CI; the Keychain code is tested against a fake `security` only
   (PLAN V5, README "Known limits").
 - **Green on this PC is green on Windows.** The DPAPI vault test runs on Windows only and the Keychain and

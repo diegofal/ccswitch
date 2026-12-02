@@ -43,6 +43,9 @@ F6. Version: `claude --version` → `2.1.300 (Claude Code)`. Latest: npm registr
     `…/claude-code-releases/latest`; both said 2.1.319). `claude update` installs it (native install, versions
     under `~/.local/share/claude/versions/`). Running sessions keep the old binary; new ones get the new.
 F7. The maintainer's tray stack is Go 1.26 + Wails v3.0.0, pure Go, no cgo (Fieldwork). Reused here.
+    **True on Windows only**, where it was checked. On Linux and macOS Wails v3 needs cgo (GTK 4 and
+    WebKitGTK 6.0; the Xcode command line tools): with `CGO_ENABLED=0` the tray builds for Windows and
+    not for the other two, and the CLI builds for all three (checked 2026-12-02 by cross-compiling).
 F8. Codex (checked 2026-11-30, codex-cli 0.161.0, and in its source, codex-rs/backend-client): the login is
     `~/.codex/auth.json` (`$CODEX_HOME`) → `tokens` {id_token, access_token, refresh_token, account_id};
     `tokens` is null with an API key login. The access token lives 10 days; Codex refreshes it when it runs.
