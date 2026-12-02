@@ -50,6 +50,29 @@ Each entry takes this shape:
 
 ## Unreleased
 
+### The pages say where cgo is needed, that the repository is public, and that a zip prints its tag
+
+**What.** Three statements in the documents were corrected against what was checked on 2026-12-02.
+The tray needs cgo on Linux and macOS and is pure Go on Windows only; the CLI is pure Go on all
+three (CLAUDE.md, PLAN F7). The repository is public, not private (PLAN §8, with a runbook entry).
+The `ccswitch` in a release zip prints its tag for `ccswitch version`: run for the first time, on
+the published `v0.1.0` Windows zip (runbook). The debt register gained an entry for PLAN V4 and one
+for branch protection on `main`, and every entry now ends with what is wanted from Diego. The
+`deploy-release` skill's commands run in order. One Go comment changed; no behaviour did.
+
+**Why.** The install of 2026-12-01 wrote these down as contradictions or as "never recorded as run"
+and left them. A page that contradicts the build config teaches whoever reads it to trust neither.
+
+**Decisions.** `ci.yml` was the one that was right about cgo, so the documents changed and the
+build did not. The repository's visibility and its settings were read, not changed: branch
+protection is written in the debt register as the settings Diego would apply. PLAN §2 and §8 keep
+their dated wording with the correction beside it rather than being rewritten.
+
+**Breaking.** None.
+
+**Links.** `docs/runbook.md` (the two entries dated 2026-12-02 and 2026-11-09 "The repository is
+public"), `docs/debt-register.md`, PLAN F7 and §6.
+
 ### A merge no longer asks for a person's sign-off
 
 **What.** A pull request merges on the recorded code review on its head (or a recorded skip), with
