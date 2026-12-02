@@ -1,0 +1,99 @@
+# Runbook
+
+<!--
+  Installed by /zero (stage 2: memory) on 2026-12-01. Yours to edit; Zero updates never touch it.
+-->
+
+The log of record for every **manual** command run against ccswitch that leaves no other trace:
+anything that changes what is published on GitHub, the repository itself, or the real login on the
+machine a session runs on.
+
+ccswitch has no server and no infrastructure-as-code, so this is not a list of cloud commands. What
+it holds is in "What counts" below. The CI runs on a push and on a pull request are not in here:
+they already have a record on GitHub.
+
+## How to use it
+
+Append at the moment the command runs, while the outcome is still in front of you, not at the end of
+the session. Zero's log reminder prompts after a `git tag`, a tag push, a `gh release` change or a
+`gh repo` change (`loggedCommands.runbookExtra` in `.claude/zero.config.json`); a run on the real
+login is not something a pattern can recognise, so that one is on whoever runs it.
+
+New entries go at the top, so the most recent state is the first thing a person reads during an
+incident.
+
+## What counts
+
+- **A release.** Every `v*` tag created or pushed, and every `gh release` create, edit, upload or
+  delete. The tag is what publishes; `release.yml` does the rest.
+- **A change to the GitHub repository.** Visibility, branch protection or a ruleset, a secret, a
+  rename, an archive.
+- **A rewrite of published history.** A force-push, a deleted tag. The deny list stops the first; a
+  person who then does it deliberately writes it here.
+- **A run on the real login or on a copy of it.** The [TRY-IT.md](../TRY-IT.md) steps,
+  `scripts/usageraw.go`, a switch or an add made to check something, a Codex limit reset spent. Say
+  which account by its role ("the active account", "the second account"), never by its address:
+  [CLAUDE.md](../CLAUDE.md) hard rule 7.
+
+If you are unsure, log it: an unnecessary entry costs a line, a missing one costs an afternoon.
+
+---
+
+## Pending
+
+<!--
+  Commands that are planned but not yet run, so the next person does not run them twice or assume
+  they already happened. Move an item to Executed the moment it runs, with its outcome.
+-->
+
+_Nothing pending._
+
+---
+
+## Executed
+
+<!--
+  Newest first. Every field earns its place: without the verbatim command you cannot tell what
+  actually ran from what somebody meant to run.
+
+  Each entry takes this shape:
+
+  ### YYYY-MM-DD — what was done, in a few words
+
+  | | |
+  | --- | --- |
+  | **Environment** | release (GitHub `diegofal/ccswitch`) / the GitHub repository / the real login on this PC / a copy of the login |
+  | **Who** | |
+  | **Why** | The change, incident or decision that called for it; the commit it shipped, for a release |
+
+  ```bash
+  # the verbatim command, exactly as run
+  ```
+
+  **Outcome.** What actually happened, including anything unexpected. If it failed, say so and say
+  what was done next.
+
+  **Reversible?** How to undo it, or a plain statement that it cannot be undone.
+-->
+
+### 2026-11-09 — Release v0.1.0, the first one
+
+Written on 2026-12-01 from what git and GitHub still show, not at the time it ran.
+
+| | |
+| --- | --- |
+| **Environment** | release (GitHub `diegofal/ccswitch`) |
+| **Who** | The tag's tagger is `diegofal` |
+| **Why** | "ccswitch 0.1.0: first release for the team (Windows used daily; macOS never run)", the tag's own message. It carried `4363502`. |
+
+```bash
+# The verbatim commands were not recorded. What exists: an annotated tag v0.1.0 on 4363502, pushed
+# to origin, which is what starts .github/workflows/release.yml.
+```
+
+**Outcome.** The `release` run for `v0.1.0` succeeded (run 42722418169, 3m7s, 2026-11-09T23:40:57Z)
+and the release was published at 2026-11-09T23:44:01Z; GitHub lists it as Latest. Whether a
+downloaded zip was opened and its `ccswitch version` read is not recorded anywhere.
+
+**Reversible?** A release and its tag can be deleted on GitHub, but a zip somebody already
+downloaded cannot be recalled. A bad release is answered by a newer tag.

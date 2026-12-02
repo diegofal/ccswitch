@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(rm -rf /:*)",
+      "Bash(rm -rf ~:*)",
+      "Bash(rm -rf /*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git filter-branch:*)",
+      "Bash(git reflog expire:*)",
+      "Bash(chmod -R 777:*)",
+      "Bash(git worktree add*.claude/worktrees*)",
+      "Bash(git worktree add*/.claude/*)",
+      "Bash(git switch:*)",
+      "Bash(git checkout -b:*)",
+      "Bash(git checkout -B:*)",
+      "Bash(gh repo delete:*)",
+      "Bash(rm *.credentials.json*)",
+      "Bash(rm *.claude.json*)",
+      "Bash(rm *.codex/auth.json*)",
+      "Bash(rm *ccswitch/accounts.json*)",
+      "Bash(*rate-limit-reset-credits/consume*)",
+      "Bash(*reset_rate_limits*)",
+      "Bash(ccswitch codex reset:*)",
+      "Bash(bin/ccswitch.exe codex reset:*)",
+      "Bash(./bin/ccswitch.exe codex reset:*)"
+    ]
+  }
+}

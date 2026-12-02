@@ -1,0 +1,12 @@
+{
+  "why": "Who may sign a pull request's head off before it merges. Written by /zero autonomy on 2026-12-01. Nobody was interviewed: diegofal is the repository's owner on GitHub and the only developer, and merges were to be answered with the recommended option, which is that a person signs them off. scripts/approval-gate.cjs reads it: a merge needs a sign-off from one of these people on the head being merged unless required is false, and a merge touching a protected path needs one whatever required says, unless protected is false beside a false required.",
+  "rule": "Nothing merges until one of these people has signed its head off.",
+  "marker": "zero:approved",
+  "checkedOn": "2026-12-01: diegofal is the owner in the origin remote (github.com/diegofal/ccswitch) and the tagger of v0.1.0.",
+  "approvers": [
+    {
+      "login": "diegofal",
+      "name": "Diego"
+    }
+  ]
+}

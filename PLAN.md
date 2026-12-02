@@ -323,3 +323,5 @@ count went 2 → 1, but the read right after still said 100 % in the old window,
 reset until the next read (0 %, new window, about two minutes later). Fixed: the spent reset is noted until a
 read shows it (D16), and the tray row is disabled while the call runs. Claude side (F9): it has limit resets
 too, through `/limit-reset` in Claude Code; ccswitch cannot read or use them ("ineligible: surface").
+2026-12-01 — From here, what happened by day is in [docs/work-log/](docs/work-log/); this section stops. Facts (§2), decisions (§3)
+and open verifications (§6) stay in this file.

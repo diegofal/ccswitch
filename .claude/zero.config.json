@@ -1,0 +1,93 @@
+{
+  "$schema": "https://github.com/diegofal/zero/blob/main/plugins/zero/reference/config.schema.json",
+  "_comment": "Zero, all five stages, installed 2026-12-01 from what the repository says (README, CLAUDE.md, PLAN.md, TRY-IT.md, Taskfile.yml, .github/workflows, git history, the GitHub repository's settings), taking the recommended answer wherever the install offers one. One developer, no tracker, GitHub as the forge, CI on three OSes, and one thing that ships: a v* tag publishes one zip per OS as a GitHub release.",
+  "version": 1,
+  "project": {
+    "name": "ccswitch",
+    "owner": "diegofal",
+    "repos": [
+      { "name": ".", "key": "ccswitch", "ci": { "workflow": "ci.yml", "branch": "main" } }
+    ],
+    "workspaceRoot": false,
+    "concurrentSessions": 2
+  },
+  "team": {
+    "authors": [{ "name": "Diego", "gitLogin": "diegofal" }],
+    "sharedSurfacesGate": true
+  },
+  "tracker": {
+    "kind": "none"
+  },
+  "vcs": {
+    "defaultBase": "main",
+    "protectedBranches": ["main"],
+    "branchNaming": "{slug}",
+    "mergeStyle": "rebase",
+    "autoDeletesMergedBranches": false,
+    "worktrees": {
+      "enabled": true,
+      "path": "../{repo}-{ticket}",
+      "setupCommand": ""
+    }
+  },
+  "logs": {
+    "workLog": { "enabled": true, "path": "docs/work-log/{date}.md", "repo": "." },
+    "runbook": { "enabled": true, "path": "docs/runbook.md", "repo": "." },
+    "changelog": { "enabled": true, "path": "CHANGELOG.md", "repo": "." },
+    "debtRegister": { "enabled": true, "path": "docs/debt-register.md", "repo": "." }
+  },
+  "loggedCommands": {
+    "runbookExtra": [
+      "^git\\s+(-C\\s+\\S+\\s+)?tag\\s+(?!-l\\b|--list\\b|-n\\b|--contains\\b|--points-at\\b)\\S",
+      "^git\\s+(-C\\s+\\S+\\s+)?push\\b.*\\s(--tags|:?v\\d\\S*)(\\s|$)",
+      "^gh\\s+release\\s+(create|delete|edit|upload|delete-asset)\\b",
+      "^gh\\s+repo\\s+(edit|delete|rename|archive|unarchive)\\b"
+    ],
+    "workLogExtra": [],
+    "disableBuiltins": []
+  },
+  "install": {
+    "stages": ["rules", "memory", "gates", "procedures", "autonomy"],
+    "zeroVersion": "0.95.45",
+    "declinedRules": [
+      { "id": "handover.verify-is-not-decide", "reason": "No tracker: there is no ticket and no review state to leave one in. The person who decides is Diego, in the conversation and on the pull request." },
+      { "id": "deploy.tracker-environment", "reason": "No tracker to label." },
+      { "id": "deploy.resolve-range", "reason": "No tracker: a release range resolves to commits and pull requests, not tickets." },
+      { "id": "deploy.production-gate", "reason": "No tracker statuses to read before a release; the confirm before the tag push is the gate." }
+    ]
+  },
+  "guardrails": {
+    "prodResourcePattern": "",
+    "extraDeny": [
+      "Bash(*rate-limit-reset-credits/consume*)",
+      "Bash(*reset_rate_limits*)",
+      "Bash(ccswitch codex reset:*)",
+      "Bash(bin/ccswitch.exe codex reset:*)",
+      "Bash(./bin/ccswitch.exe codex reset:*)"
+    ],
+    "detectedStacks": ["go", "task", "golangci-lint", "wails", "github-actions", "gh (releases on a v* tag)", "git worktrees, more than one session"],
+    "notes": "Derived 2026-12-01 per rules/DERIVING-DENY-RULES.md, with nobody to take it line by line: Diego's standing instruction was to take the recommended answer, so the whole list is his to prune. What can be run from here: git, gh (the release workflow runs gh release create with the workflow's own token; CI holds no other secret), go, task, golangci-lint, and the built ccswitch binaries. No infrastructure-as-code, no cloud CLI, no migration tool, no database, so none of those shapes apply. What cannot be rebuilt from this repository is on the developer's machine, and the names are read from CLAUDE.md, README.md and PLAN.md: the live login (~/.claude/.credentials.json, which also holds the MCP logins, and ~/.claude.json), the vault (accounts.json in the ccswitch data folder: the other accounts' refresh tokens), Codex's ~/.codex/auth.json, and a Codex limit reset, which is scarce and cannot be taken back. Hence the rm rules on those four file names, the two endpoint rules (PLAN F8 .../wham/rate-limit-reset-credits/consume and F9 .../reset_rate_limits, loose on purpose: they also stop a commit message that quotes the path, which costs one rewording), and the codex reset rules, which are prefix-anchored on purpose so a commit message naming the command is not caught. The two questions no detection answers (the command that would ruin the week; something run and regretted) were answered only from the repository: CLAUDE.md's hard rules and pitfalls name the consume endpoint and overwriting .credentials.json; nothing in the repository records a command somebody regretted, so extraDeny holds only what those pages name. gh repo delete: the repository's releases and settings are not in git. The three shared-checkout rules (git switch, git checkout -b, git checkout -B) come with project.concurrentSessions above 1. No scoped production rules and no prodResourcePattern: nothing here has a production naming convention. Surveyed and left out: gh release delete and deleting a v* tag (the zips are rebuilt from the tag by release.yml), gh repo edit --visibility (changes no data; the repository is public on GitHub today, though PLAN.md section 8 still says private), git reset --hard and git clean (routine in a worktree; tracked work is recoverable), rm of bin/ and coverage.out (build output), claude auth logout (a login can be made again; whether it revokes a stored refresh token is not recorded anywhere here). A deny rule is a guardrail against habit, not a boundary: a copy, a redirect or a script over the same files is not caught."
+  },
+  "environments": [
+    {
+      "name": "release",
+      "promotion": "manual",
+      "trigger": "git tag -a v<X.Y.Z> -m \"<what this release is>\" <sha> && git push origin v<X.Y.Z> (release.yml then runs the whole CI matrix and attaches one zip per OS to the GitHub release of the tag)",
+      "healthCheck": "gh release view v<X.Y.Z> --repo diegofal/ccswitch --json tagName,isDraft,publishedAt,assets --jq '{tagName,isDraft,publishedAt,assets:[.assets[].name]}'",
+      "versionAssertion": "Two checks. (1) The tag: git ls-remote origin 'refs/tags/v<X.Y.Z>^{}' prints the intended commit (for a lightweight tag, refs/tags/v<X.Y.Z> itself), and the release run for that tag (gh run list --workflow release.yml) ended in success. (2) The binary: the ccswitch in the downloaded zip prints 'ccswitch v<X.Y.Z>' for 'ccswitch version', because Taskfile.yml stamps main.version from git describe --tags and the workflow checks out with fetch-depth 0. Check (2) follows from Taskfile.yml and internal/cli/cli.go; nothing in the repository records it having been run against a published zip.",
+      "shared": false
+    }
+  ],
+  "sharedResources": [],
+  "gates": {
+    "acceptedVersion": "0.95.45",
+    "off": [
+      { "gate": "rollback-gate.cjs", "reason": "No staging environment to rehearse a rollback on: the only thing that ships is a GitHub release cut from a v* tag, and a bad release is answered by a newer tag, not by rolling an environment back. Decided at install, 2026-12-01, on Diego's standing instruction to take the recommended answer." }
+    ]
+  },
+  "docs": {
+    "homeOfRecord": ".",
+    "agreementsPath": "docs/working-agreements.md",
+    "contextSurfaces": []
+  }
+}

@@ -1,3 +1,11 @@
 bin/
 coverage.out
 *.local.*
+
+# Claude Code and Zero: machine-local state stays out; the shared config, rules, skills and shims go in.
+.claude/*
+!.claude/settings.json
+!.claude/zero.config.json
+!.claude/rules/
+!.claude/skills/
+!.claude/scripts/

@@ -1,0 +1,123 @@
+# Changelog
+
+<!--
+  Installed by /zero (stage 2: memory) on 2026-12-01. Yours to edit; Zero updates never touch it.
+-->
+
+What changed in ccswitch, and **why**. The why is the part that has value in six months; the what is
+recoverable from git.
+
+## The rule that makes this worth keeping
+
+**The changelog is the record. A pull request body is not.**
+
+A PR body is written before review and nothing requires it to still be true at merge. Review changes
+designs regularly, and the fix lands in the same PR with the body untouched. So when you write
+history from a merged change, for a work log entry or a release, read the changelog entry and the
+merged code. Use the PR body for narrative only.
+
+The corollary for authors: **when review changes your design, update the changelog entry in the same
+pull request.** That is the moment the record either becomes true or becomes a trap.
+
+## How this relates to PLAN.md and to the release notes
+
+[PLAN.md](PLAN.md) stays the home of the facts (§2) and the decisions (§3): an entry here says what
+changed for the person using ccswitch and why, and points at the fact or decision rather than
+restating it. The notes on a GitHub release are generated from commit subjects by `release.yml`;
+they say what, never why.
+
+History up to `v0.1.0` is in `git log` and PLAN.md §8; this file starts after it. The entries under
+Unreleased that predate 2026-12-01 were written on that day from the commits' own messages.
+
+## Format
+
+Newest first. An entry belongs in the same pull request as the change it describes. Grouped by
+release: "Unreleased" until a `v*` tag carries it, then moved under that tag and its date.
+
+Mark anything that changes behaviour for someone already using ccswitch (a command, a menu row, a
+file in the data folder, what a switch writes) as **Breaking**, and say what they have to do.
+
+Each entry takes this shape:
+
+- **What.** The change, in a sentence a reader outside this repository would understand.
+- **Why.** The problem it solves, or the decision it implements. If a review changed the approach,
+  the final approach is what is recorded.
+- **Decisions.** Anything deliberately chosen against an alternative, with the reason.
+- **Breaking.** What someone already using it must change, or "none".
+- **Links.** The pull request or commit, and the PLAN.md fact or decision.
+
+---
+
+## Unreleased
+
+### Working agreements, records, gates, procedures and the operating model (Zero, all five stages)
+
+**What.** The rules this repository works to now live in `docs/working-agreements.md`, reached from
+`CLAUDE.md`, with four records beside them: a daily work log (`docs/work-log/`), this changelog, a
+runbook (`docs/runbook.md`) and a debt register (`docs/debt-register.md`). `.claude/` holds the
+config, a deny list, three skills (`deploy-release`, `verify-release`, `seed-test-data`), who signs
+a merge off and what an unattended worker may do. Nothing in `cmd/`, `internal/` or `scripts/`
+changed.
+
+**Why.** More than one session works on this repository at a time (six lanes built it on
+2026-11-09, and agent worktrees have been merged into `main` since), and what each needed to know
+was in `CLAUDE.md` and in the conversation only.
+
+**Decisions.** The four rules that need a tracker were declined: there is none
+(`install.declinedRules`). The pull request, review and sign-off rules were adopted although every
+change so far went straight to `main`: the repository is on GitHub, so they can apply. The rollback
+rehearsal gate is off: there is no staging to rehearse on. `CLAUDE.md` kept everything it held; its
+"red first" line now points at the agreements.
+
+**Breaking.** For whoever works here: a change is now a branch in its own worktree and a pull
+request, and `git switch` / `git checkout -b` are refused in a session.
+
+**Links.** `.claude/zero.config.json`.
+
+### Codex: its limits, its limit resets, and "Reset limit now"
+
+**What.** The one Codex login on the computer gets a block of its own in the tray and in
+`ccswitch status`: its limits, alerts like an account's, and the limit resets it can still spend.
+"Reset limit now" in the tray and `ccswitch codex reset [--force]` spend one.
+
+**Why.** Codex's limits were not visible beside Claude's, and a reset could only be spent from
+inside Codex.
+
+**Decisions.** Codex is shown, not switched: `auth.json` is read per request and never written, and
+its token is never refreshed (PLAN D15). A reset is spent only by an explicit act on a fresh read,
+and one just spent is noted until a read shows it, because the read right after still answers with
+the numbers from before (PLAN D16). Claude Code's own limit resets are neither shown nor used: the
+server answers ccswitch "ineligible: surface" (PLAN F9).
+
+**Breaking.** None.
+
+**Links.** `7fd3f9d`; PLAN F8, F9, D15, D16.
+
+### Tray on macOS: colour as an emoji in the row title
+
+**What.** On macOS each marked row of the tray menu starts with its level's emoji. Windows keeps the
+bitmaps.
+
+**Why.** macOS draws no menu item bitmap in the tray menu (checked with a bare Wails tray), so the
+account dots and limit rings never showed and the menu had no colour at all.
+
+**Decisions.** None recorded beyond the above.
+
+**Breaking.** None.
+
+**Links.** `d05ae6a`.
+
+### Every limit is shown, not only the active one
+
+**What.** The tray, `ccswitch status` and the status line show every `limits[]` row: "weekly all
+models" next to "weekly Fable".
+
+**Why.** The usage endpoint marks only the tightest row `is_active`. With one model's row at 92 %,
+the all-models row (75 %) came back inactive and was hidden, so there was no number for a model that
+has no row of its own and counts against all models.
+
+**Decisions.** Alerts and the auto-switch still read the active rows only (PLAN D6).
+
+**Breaking.** None.
+
+**Links.** `d4e0d0d`; PLAN D6.
