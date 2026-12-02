@@ -76,6 +76,36 @@ _Nothing pending._
   **Reversible?** How to undo it, or a plain statement that it cannot be undone.
 -->
 
+### 2026-11-09 — The repository is public
+
+Written on 2026-12-02 from what GitHub shows, not at the time it ran.
+
+| | |
+| --- | --- |
+| **Environment** | the GitHub repository |
+| **Who** | `diegofal`, by GitHub's event feed |
+| **Why** | Not recorded. The README has addressed people who download a release since `v0.1.0`. |
+
+```bash
+# The verbatim command was not recorded. What was read on 2026-12-02, changing nothing:
+gh repo view diegofal/ccswitch --json visibility,isPrivate
+gh api "repos/diegofal/ccswitch/events?per_page=100" --jq '.[]|select(.type=="PublicEvent")|[.type,.created_at,.actor.login]|@tsv'
+```
+
+**Outcome.** The first prints `"isPrivate":false,"visibility":"PUBLIC"`. The second prints one
+`PublicEvent` by `diegofal` stamped 2026-11-09T15:12:11Z, which is also the repository's
+`created_at`. PLAN.md §8 called the repository private in its entry of that day (12:30 local time);
+the two do not agree about that afternoon and nothing else here settles it. What is certain is today:
+the source, the history and the three release zips are readable by anyone, and
+[CLAUDE.md](../CLAUDE.md) hard rule 7 (no real information) is what that rests on. The tracked files
+were searched for it on 2026-12-02 (token shapes, addresses outside the made-up ones, home folder
+paths) and the documents and skills read: no token, no person's address, no instruction that pastes
+a secret; the commands that write to GitHub name the login `diegofal` and take the token from
+`gh auth token`. Not covered by that search: what commits carry outside the tracked files.
+
+**Reversible?** Visibility can be set back to private, but what was public may already have been
+copied. GitHub does not keep the event feed forever, so the second command will stop answering.
+
 ### 2026-11-09 — Release v0.1.0, the first one
 
 Written on 2026-12-01 from what git and GitHub still show, not at the time it ran.

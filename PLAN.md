@@ -299,7 +299,8 @@ V5 needs a Mac. Not pushed; no GitHub repo yet.
 2026-11-09 12:30 — WP-6 part done on the real login: `check` captured the work account (vault sealed, no
 token in state/log, `.credentials.json` untouched); the tray ran on it (docs/tray-menu.png); "Update now"
 installed Claude Code 2.1.319 (V6). A read that starts failing now sends one notification "Usage unreadable".
-Pushed to github.com/diegofal/ccswitch (private); first CI run: macOS and Windows green, ubuntu needed GTK 4 /
+Pushed to github.com/diegofal/ccswitch (written here as private; the repository is public, see the
+runbook entry on its visibility); first CI run: macOS and Windows green, ubuntu needed GTK 4 /
 WebKitGTK 6.0 packages (Wails v3 default) — fixed. Left: V1–V4 with a second account (TRY-IT.md steps
 2–4), V5 on a Mac.
 2026-11-09 13:30 — three more accounts added
