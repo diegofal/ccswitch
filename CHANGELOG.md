@@ -50,6 +50,26 @@ Each entry takes this shape:
 
 ## Unreleased
 
+### A merge no longer asks for a person's sign-off
+
+**What.** A pull request merges on the recorded code review on its head (or a recorded skip), with
+no sign-off and no separate yes to the merge. `.claude/rules/approvers.json` carries
+`required: false` and `protected: false`; the working agreements (section 3), the operating model
+and the onboarding page say the same. Nothing in `cmd/`, `internal/` or `scripts/` changed.
+
+**Why.** Diego, the only developer and the named approver, decided it in session on 2026-12-02:
+signing off his own pull requests and then saying "merge" added a wait and no second pair of eyes.
+
+**Decisions.** The code review before a merge stays. Autopilot still stops for a release, an
+irreversible destructive action, a stakeholder decision and a review still failing at its round
+budget. The deny list and the worker ceiling are unchanged: a headless board worker still does not
+merge. The approver's name stays in the file, as who would sign if the sign-off is turned back on.
+
+**Breaking.** None for someone using ccswitch. For whoever works here: a passing review is followed
+by the merge without a question.
+
+**Links.** `docs/working-agreements.md` section 3, "Review before merge".
+
 ### Working agreements, records, gates, procedures and the operating model (Zero, all five stages)
 
 **What.** The rules this repository works to now live in `docs/working-agreements.md`, reached from
