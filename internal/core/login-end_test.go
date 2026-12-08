@@ -259,3 +259,22 @@ func TestARefusedLoginIsMarkedEnded(t *testing.T) {
 		t.Errorf("a refused refresh must read as an ended login: %+v", u)
 	}
 }
+
+// Claude Code leaves claudeAiOauth without tokens when the active login's
+// refresh is refused (seen 2026-12-07): that is an ended login too.
+func TestAnActiveLoginWithoutTokensReadsAsEnded(t *testing.T) {
+	r := newRig(t, "a@x", "b@x")
+	var c map[string]json.RawMessage
+	if err := json.Unmarshal(r.login.Login.Credentials, &c); err != nil {
+		t.Fatal(err)
+	}
+	delete(c, "accessToken")
+	delete(c, "refreshToken")
+	r.login.Login.Credentials, _ = json.Marshal(c)
+
+	st := r.mustNoError(r.sw.Poll(ctx, true))
+
+	if u := stateAccount(t, st, "a@x").Usage; !u.LoginEnded() {
+		t.Errorf("a usage = %+v, want an ended login", u)
+	}
+}

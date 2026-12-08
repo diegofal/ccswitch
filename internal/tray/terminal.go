@@ -10,16 +10,19 @@ import (
 // login needs a browser step and a terminal the user can see, which the
 // tray has not.
 func TerminalCommand(goos, cli string, cmd ...string) (name string, args []string, err error) {
-	switch goos {
-	case "windows":
-		// cmd parses start's arguments as a command line, so a character it
-		// acts on would run something. The path is ours; the email comes
-		// from the account's profile.
+	if goos != "darwin" {
+		// cmd parses start's arguments as a command line, and a terminal
+		// emulator may hand -e to a shell, so only plain characters pass. The
+		// path is ours; an email comes from the account's profile. macOS
+		// quotes every argument below.
 		for _, c := range cmd {
-			if strings.ContainsAny(c, "&|<>^%\"()!") {
-				return "", nil, fmt.Errorf("%q holds a character the Windows terminal would act on; run ccswitch %s in a terminal yourself", c, strings.Join(cmd, " "))
+			if strings.TrimFunc(c, plain) != "" {
+				return "", nil, fmt.Errorf("%q holds a character a terminal could act on; run ccswitch %s in a terminal yourself", c, strings.Join(cmd, " "))
 			}
 		}
+	}
+	switch goos {
+	case "windows":
 		return "cmd", append([]string{"/c", "start", "", cli}, cmd...), nil
 	case "darwin":
 		script := shellQuote(cli)
@@ -32,6 +35,11 @@ func TerminalCommand(goos, cli string, cmd ...string) (name string, args []strin
 		}, nil
 	}
 	return "x-terminal-emulator", append([]string{"-e", cli}, cmd...), nil
+}
+
+// plain is a character no shell or cmd acts on.
+func plain(r rune) bool {
+	return r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("@.-_+", r)
 }
 
 // shellQuote quotes s for a POSIX shell.

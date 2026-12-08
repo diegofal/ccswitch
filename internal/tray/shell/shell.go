@@ -289,7 +289,6 @@ func (s *shell) autostart(on bool) {
 	s.redraw()
 }
 
-// failed logs and shows an error of the tray's own (not the core's).
 // inTerminal runs `ccswitch <cmd…>` in a terminal window the user can see.
 func (s *shell) inTerminal(title string, cmd ...string) {
 	name, args, err := tray.TerminalCommand(runtime.GOOS, s.o.CLIPath, cmd...)
@@ -299,6 +298,7 @@ func (s *shell) inTerminal(title string, cmd ...string) {
 	s.failed(title, err)
 }
 
+// failed logs and shows an error of the tray's own (not the core's).
 func (s *shell) failed(title string, err error) {
 	if err == nil {
 		return

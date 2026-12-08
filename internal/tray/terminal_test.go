@@ -47,6 +47,9 @@ func TestTerminalCommandRefusesWhatCmdWouldRun(t *testing.T) {
 	if _, _, err := TerminalCommand("windows", `C:\ccswitch.exe`, "login", "first.last+tag@example.co.uk"); err != nil {
 		t.Errorf("an ordinary address: %v", err)
 	}
+	if _, _, err := TerminalCommand("linux", "/ccswitch", "login", "a;b$(x)@example.com"); err == nil {
+		t.Error("linux: an emulator may hand -e to a shell, so the same address must be refused")
+	}
 	if _, _, err := TerminalCommand("darwin", "/ccswitch", "login", "a&b@example.com"); err != nil {
 		t.Errorf("darwin quotes its arguments: %v", err)
 	}
