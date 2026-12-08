@@ -238,11 +238,9 @@ func (s *shell) click(r tray.Row) {
 	case tray.ActUpdate:
 		s.update()
 	case tray.ActAdd:
-		name, args := tray.TerminalCommand(runtime.GOOS, s.o.CLIPath, "add")
-		s.failed("Could not open a terminal for ccswitch add", s.o.Start(name, args...))
+		s.inTerminal("Could not open a terminal for ccswitch add", "add")
 	case tray.ActLogin:
-		name, args := tray.TerminalCommand(runtime.GOOS, s.o.CLIPath, "login", r.Arg)
-		s.failed("Could not open a terminal for ccswitch login", s.o.Start(name, args...))
+		s.inTerminal("Could not open a terminal for ccswitch login", "login", r.Arg)
 	case tray.ActOpenLog:
 		s.failed("Could not open the log", s.app.Browser.OpenFile(s.o.LogPath))
 	case tray.ActAutostart:
@@ -292,6 +290,15 @@ func (s *shell) autostart(on bool) {
 }
 
 // failed logs and shows an error of the tray's own (not the core's).
+// inTerminal runs `ccswitch <cmd…>` in a terminal window the user can see.
+func (s *shell) inTerminal(title string, cmd ...string) {
+	name, args, err := tray.TerminalCommand(runtime.GOOS, s.o.CLIPath, cmd...)
+	if err == nil {
+		err = s.o.Start(name, args...)
+	}
+	s.failed(title, err)
+}
+
 func (s *shell) failed(title string, err error) {
 	if err == nil {
 		return

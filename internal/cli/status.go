@@ -73,8 +73,11 @@ func writeAccount(w *out, a domain.AccountState, active bool, set domain.Setting
 	if !domain.LoginEnded(a.LoginEndsAt, now) {
 		writeUsage(w, a.Usage, set, now)
 	}
-	if domain.LoginEnding(a.LoginEndsAt, now) {
+	switch {
+	case domain.LoginEnding(a.LoginEndsAt, now):
 		w.printf("    %s: ccswitch login %s\n", domain.LoginEndText(a.LoginEndsAt, now), a.Email)
+	case a.Usage.LoginEnded():
+		w.printf("    log in again: ccswitch login %s\n", a.Email)
 	}
 }
 

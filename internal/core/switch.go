@@ -55,6 +55,9 @@ func (sw *Switcher) switchTo(s *session, email string, offerUndo bool) (bool, er
 	if i < 0 {
 		return false, fmt.Errorf("no account %s", email)
 	}
+	if ends := s.accts[i].LoginEndsAt(); domain.LoginEnded(ends, s.now) {
+		return false, fmt.Errorf("the login of %s ended %s — log in again: ccswitch login %s", email, domain.ResetText(ends, s.now), email)
+	}
 	if s.accts[i].Expired(s.now) {
 		if err := sw.refresh(s, i); err != nil {
 			return false, fmt.Errorf("switch to %s: %w", email, err)

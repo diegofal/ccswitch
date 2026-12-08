@@ -32,6 +32,15 @@ func (sw *Switcher) Add(ctx context.Context) (domain.State, error) {
 // account's new login is written to Claude Code too.
 func (sw *Switcher) LogInAgain(ctx context.Context, email string) (domain.State, error) {
 	email = normalize(email)
+	// Asked before the browser opens: a login nobody can keep is minutes lost.
+	// Read without the lock; the locked check below is the one that counts.
+	accts, err := sw.d.Vault.Load()
+	if err != nil {
+		return sw.run(ctx, func(*session) error { return fmt.Errorf("load the vault: %w", err) })
+	}
+	if !slices.ContainsFunc(accts, func(a domain.Account) bool { return a.Email == email }) {
+		return sw.run(ctx, func(*session) error { return fmt.Errorf("no account %s", email) })
+	}
 	l, err := sw.loginInScratch(ctx, email)
 	return sw.run(ctx, func(s *session) error {
 		if s.find(email) < 0 {
