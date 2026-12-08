@@ -171,6 +171,17 @@ func (a Account) RefreshExpiresAt() (time.Time, error) {
 	return millis(*c.RefreshTokenExpiresAt, "refreshTokenExpiresAt")
 }
 
+// LoginEndsAt is when the login ends (PLAN F2): its refresh token's expiry,
+// which a refresh does not move. Zero when the login does not say or the
+// date cannot be read.
+func (a Account) LoginEndsAt() time.Time {
+	t, err := a.RefreshExpiresAt()
+	if err != nil {
+		return time.Time{}
+	}
+	return t
+}
+
 // Expired reports whether the access token is expired at now. A login whose
 // expiry cannot be read counts as expired: it gets refreshed, not trusted.
 func (a Account) Expired(now time.Time) bool {

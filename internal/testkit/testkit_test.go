@@ -112,7 +112,7 @@ func TestFakeClaudeUpdateChangesVersion(t *testing.T) {
 	}
 	var dirs []string
 	c.OnLogin = func(dir string) error { dirs = append(dirs, dir); return nil }
-	if err := c.Login(ctx, "scratch"); err != nil || len(dirs) != 1 {
+	if err := c.Login(ctx, "scratch", ""); err != nil || len(dirs) != 1 {
 		t.Errorf("Login did not run OnLogin: %v, %v", err, dirs)
 	}
 }

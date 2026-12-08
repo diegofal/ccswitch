@@ -44,6 +44,7 @@ The system Go is 1.25.6; put the 1.26 toolchain first on PATH before any `go` or
 | Build | `task build` → `bin/ccswitch(.exe)` and `bin/ccswitch-app(.exe)` |
 | The real tray on made-up accounts | `go run -ldflags "-H windowsgui" scripts/traydemo.go` |
 | An account's raw usage response | `go run scripts/usageraw.go <email> [query]` (reads the real vault: only with the account owner) |
+| When each vault login ends, no token shown | `go run scripts/vaultfacts.go` (reads the real vault: only with the account owner) |
 
 `task ci` = fmt check, vet, golangci-lint, tests with coverage gates (domain ≥ 90 %, core and adapters ≥ 85 %), the architecture
 test, and the build. Run the full Go suite before every commit.
@@ -59,7 +60,7 @@ test, and the build. Run the full Go suite before every commit.
 - `internal/arch_test.go`: the import rules (front ends import only core and domain; no
   `os.UserHomeDir` outside `internal/adapters/paths`; programs start only through `execx`).
 - `scripts/*.go`: `//go:build ignore` programs run with `go run`: `fmtcheck.go` and `covergate.go` are
-  parts of `task ci`; `traydemo.go` and `usageraw.go` are the two in the table above.
+  parts of `task ci`; `traydemo.go`, `usageraw.go` and `vaultfacts.go` are the three in the table above.
 - `PLAN.md`: design, facts, decisions, the build history up to 2026-11-30 (§8). `TRY-IT.md`: the
   maintainer's checklist on the real login. `docs/`: the working agreements and the records.
 
@@ -146,6 +147,8 @@ something). `task ci`, the test suites and the demo tray are not runbook-worthy.
 - `.claude.json` is big and rewritten by Claude Code on most sessions. Read-modify-write it, fast, atomically.
 - Refresh tokens rotate. Snapshot the live login before switching or the previous account's stored refresh
   token may be dead.
+- **A login ends ~29 days after the browser login, refreshed or not** (PLAN F2, found 2026-12-08). No
+  refresh schedule prevents it; only a new login does (D17).
 - The usage endpoint is undocumented: `limits[]` is the part we rely on; everything else is optional.
 - A Codex limit reset is scarce and cannot be taken back. Never call the real consume endpoint to try
   something; the fake (`testkit.FakeCodex`) and httptest cover it.

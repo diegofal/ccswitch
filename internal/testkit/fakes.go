@@ -165,7 +165,8 @@ func (f *FakeUsageAPI) Refresh(ctx context.Context, refreshToken string) (domain
 // FakeClaude is a scripted Claude Code. A successful Update sets VersionOut
 // to UpdatedVersion when that is set. Auth is keyed by config dir ("" =
 // default). OnLogin, when set, runs on Login (e.g. to fill a scratch dir).
-// Calls records "version", "update", "auth status <dir>", "login <dir>".
+// Calls records "version", "update", "auth status <dir>", "login <dir>"
+// ("login <dir> <email>" with an email hint).
 type FakeClaude struct {
 	mu             sync.Mutex
 	VersionOut     string
@@ -213,8 +214,12 @@ func (c *FakeClaude) AuthStatus(_ context.Context, configDir string) (ports.Auth
 	return c.Auth[configDir], nil
 }
 
-func (c *FakeClaude) Login(_ context.Context, configDir string) error {
-	c.record("login " + configDir)
+func (c *FakeClaude) Login(_ context.Context, configDir, email string) error {
+	call := "login " + configDir
+	if email != "" {
+		call += " " + email
+	}
+	c.record(call)
 	c.mu.Lock()
 	onLogin, err := c.OnLogin, c.LoginErr
 	c.mu.Unlock()

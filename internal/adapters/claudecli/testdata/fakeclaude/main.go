@@ -40,12 +40,13 @@ func main() {
 			})
 			fmt.Println(string(out))
 		}
-	case "auth login":
+	case "auth login", "auth login --email a@example.com":
 		if mode == "fail" {
 			os.Exit(2)
 		}
 		if dir := os.Getenv("CLAUDE_CONFIG_DIR"); dir != "" {
-			_ = os.WriteFile(filepath.Join(dir, "login-ran"), nil, 0o600)
+			// The file holds the arguments after "auth login": "" or the email hint.
+			_ = os.WriteFile(filepath.Join(dir, "login-ran"), []byte(strings.Join(os.Args[3:], " ")), 0o600)
 		}
 	default:
 		fmt.Println("unknown command:", os.Args[1:])

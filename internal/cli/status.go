@@ -70,7 +70,12 @@ func writeAccount(w *out, a domain.AccountState, active bool, set domain.Setting
 	}
 	w.printf("%s %s\n", marker, strings.Join(head, " · "))
 
-	writeUsage(w, a.Usage, set, now)
+	if !domain.LoginEnded(a.LoginEndsAt, now) {
+		writeUsage(w, a.Usage, set, now)
+	}
+	if domain.LoginEnding(a.LoginEndsAt, now) {
+		w.printf("    %s: ccswitch login %s\n", domain.LoginEndText(a.LoginEndsAt, now), a.Email)
+	}
 }
 
 // writeCodex prints the Codex login like an account, and under its limits

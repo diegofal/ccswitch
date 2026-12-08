@@ -3,6 +3,7 @@ package cli_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -23,9 +24,9 @@ func TestStatusTable(t *testing.T) {
 	r.store.State = domain.State{
 		Active: "a@x.com",
 		Accounts: []domain.AccountState{
-			{Email: "a@x.com", Plan: "Max 20x", InPool: true, Usage: fresh},
+			{Email: "a@x.com", Plan: "Max 20x", InPool: true, Usage: fresh, LoginEndsAt: t0.Add(50 * time.Hour)},
 			{Email: "b@y.com", Plan: "Pro", InPool: false, Usage: opus},
-			{Email: "c@z.com", InPool: true, Usage: domain.Unreadable(errors.New("login expired — add it again"), t0)},
+			{Email: "c@z.com", InPool: true, Usage: domain.Unreadable(errors.New("login ended — log in again"), t0), LoginEndsAt: t0.Add(-time.Hour)},
 			{Email: "d@w.com", InPool: true},
 			{Email: "e@v.com", InPool: true, Usage: domain.Usage{ReadAt: t0}},
 		},
@@ -38,13 +39,14 @@ func TestStatusTable(t *testing.T) {
 	want := `* a@x.com · Max 20x
     weekly all models  ▓░░░░░░░░░     1%  resets in 2d 0h · Wed 09:00
     session            ▓▓▓▓▓░░░░░    50%  resets in 1h 0m · 10:00
+    login ends in 2d 2h · Wed 11:00: ccswitch login a@x.com
   e@v.com
     no limit in the response
   b@y.com · Pro · not in the auto-switch pool
     weekly all models  ▓▓▓▓▓▓▓▓▓░  99.6%  resets in 2d 0h · Wed 09:00  as of 07:00
     weekly Opus        ▓▓▓▓▓▓▓▓▓▓   100%  resets in 30d 0h · 9 Dec  as of 07:00
   c@z.com
-    unreadable: login expired — add it again (tried 09:00)
+    login ended 08:00 — log in again: ccswitch login c@z.com
   d@w.com
     usage not read yet
 
@@ -329,6 +331,22 @@ func TestAdd(t *testing.T) {
 	}
 	if r.claude.Calls[0][:6] != "login " {
 		t.Errorf("claude calls %v", r.claude.Calls)
+	}
+}
+
+func TestLoginAgain(t *testing.T) {
+	r := newRig(t, "a@x.com", "b@y.com")
+	r.capture()
+	r.newLogin = testkit.FakeLogin("b@y.com")
+	code, out, errOut := r.run("login", "b@")
+	if code != 0 || !strings.Contains(out, "  b@y.com · Max 20x") {
+		t.Errorf("code %d, stdout:\n%s\nstderr %q", code, out, errOut)
+	}
+	if !slices.ContainsFunc(r.claude.Calls, func(c string) bool { return strings.HasPrefix(c, "login ") && strings.HasSuffix(c, " b@y.com") }) {
+		t.Errorf("the login page must come with b's email: claude calls %v", r.claude.Calls)
+	}
+	if code, _, _ := r.run("login"); code != 2 {
+		t.Errorf("login without an email: code %d, want 2", code)
 	}
 }
 

@@ -187,13 +187,15 @@ func TestRefreshFailures(t *testing.T) {
 		h            http.HandlerFunc
 		unauthorized bool
 	}{
-		"401":             {status(http.StatusUnauthorized, `{"error":"invalid_grant"}`), true},
-		"403":             {status(http.StatusForbidden, ""), true},
-		"500 echoing":     {status(http.StatusInternalServerError, `{"echo":"`+refresh+`"}`), false},
-		"not JSON":        {status(http.StatusOK, "<html>"), false},
-		"no access":       {status(http.StatusOK, `{"refresh_token":"x","expires_in":60}`), false},
-		"no expires_in":   {status(http.StatusOK, `{"access_token":"x"}`), false},
-		"wrong JSON type": {status(http.StatusOK, `{"access_token":"x","expires_in":"soon"}`), false},
+		"401":               {status(http.StatusUnauthorized, `{"error":"invalid_grant"}`), true},
+		"403":               {status(http.StatusForbidden, ""), true},
+		"400 invalid_grant": {status(http.StatusBadRequest, `{"error": "invalid_grant", "error_description": "Refresh token expired"}`), true},
+		"400 other":         {status(http.StatusBadRequest, `{"error": "invalid_request"}`), false},
+		"500 echoing":       {status(http.StatusInternalServerError, `{"echo":"`+refresh+`"}`), false},
+		"not JSON":          {status(http.StatusOK, "<html>"), false},
+		"no access":         {status(http.StatusOK, `{"refresh_token":"x","expires_in":60}`), false},
+		"no expires_in":     {status(http.StatusOK, `{"access_token":"x"}`), false},
+		"wrong JSON type":   {status(http.StatusOK, `{"access_token":"x","expires_in":"soon"}`), false},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

@@ -63,7 +63,7 @@ type Claude interface {
 	Version(ctx context.Context) (string, error)
 	Update(ctx context.Context) (string, error)                           // returns the command's output
 	AuthStatus(ctx context.Context, configDir string) (AuthStatus, error) // configDir "" = default
-	Login(ctx context.Context, configDir string) error                    // interactive `claude auth login`, stdio inherited
+	Login(ctx context.Context, configDir, email string) error             // interactive `claude auth login [--email]`, stdio inherited
 }
 
 // Releases tells the latest published Claude Code version.

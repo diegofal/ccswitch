@@ -96,6 +96,7 @@ available again, on every automatic switch, and when an account's usage stops be
     ccswitch use <email>         make that account the live login
     ccswitch undo                switch back after the last switch, while that is offered
     ccswitch add                 log in another account (opens the browser)
+    ccswitch login <email>       log an account in again when its login ends (opens the browser)
     ccswitch remove <email>      forget an account (not the active one)
     ccswitch pool <email> on|off let auto-switch use the account, or not
     ccswitch auto on|off         switch by itself when the active account reaches the threshold
@@ -149,8 +150,11 @@ Nothing else.
 ## Troubleshooting
 
 - `ccswitch status` shows `Last error: …`; the full story is in `ccswitch.log` (tray: **Open log**).
+- **"login ends in …" / "login ended — log in again" on an account:** a Claude login lasts about 29 days
+  from the browser login, refreshed or not. Click **Log in again…** under it (or `ccswitch login
+  <email>`) and log in as that account; works for the account in use too.
 - **"unreadable: …" on an account:** its stored login no longer works (for example it was logged out
-  elsewhere). Remove it and add it again: `ccswitch remove <email>` then `ccswitch add`.
+  elsewhere). Log it in again: `ccswitch login <email>`.
 - **Claude Code says you are logged out:** `claude auth login`, then `ccswitch check`. The new login is
   captured and the stored copy updated.
 - **No tray icon on Linux (GNOME):** install the AppIndicator extension.

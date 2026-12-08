@@ -104,14 +104,20 @@ func TestAuthStatusUnreadable(t *testing.T) {
 func TestLoginRunsWithConfigDir(t *testing.T) {
 	useFake(t, "")
 	scratch := t.TempDir()
-	if err := New().Login(context.Background(), scratch); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(filepath.Join(scratch, "login-ran")); err != nil {
-		t.Errorf("login did not run with CLAUDE_CONFIG_DIR=%s: %v", scratch, err)
+	for email, want := range map[string]string{"": "", "a@example.com": "--email a@example.com"} {
+		if err := New().Login(context.Background(), scratch, email); err != nil {
+			t.Fatal(err)
+		}
+		got, err := os.ReadFile(filepath.Join(scratch, "login-ran"))
+		if err != nil {
+			t.Errorf("login did not run with CLAUDE_CONFIG_DIR=%s: %v", scratch, err)
+		}
+		if string(got) != want {
+			t.Errorf("email %q: login ran with %q, want %q", email, got, want)
+		}
 	}
 	useFake(t, "fail")
-	if err := New().Login(context.Background(), scratch); err == nil {
+	if err := New().Login(context.Background(), scratch, ""); err == nil {
 		t.Error("failed login: want an error")
 	}
 }
@@ -126,7 +132,7 @@ func TestNoClaudeInstalled(t *testing.T) {
 	if _, err := c.AuthStatus(context.Background(), ""); err == nil {
 		t.Error("AuthStatus: want an error")
 	}
-	if err := c.Login(context.Background(), ""); err == nil {
+	if err := c.Login(context.Background(), "", ""); err == nil {
 		t.Error("Login: want an error")
 	}
 }
