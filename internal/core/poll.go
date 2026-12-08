@@ -90,6 +90,11 @@ func (sw *Switcher) readUsage(s *session, i int) {
 func (sw *Switcher) fetch(s *session, a domain.Account) (domain.Usage, error) {
 	token, err := a.AccessToken()
 	if err != nil {
+		// No tokens at all is what Claude Code leaves when it could not
+		// refresh the active login (PLAN F2).
+		if _, rerr := a.RefreshToken(); rerr != nil {
+			return domain.Usage{}, errLoginExpired
+		}
 		return domain.Usage{}, err
 	}
 	u, err := sw.d.Usage.Fetch(s.ctx, token)

@@ -17,7 +17,8 @@ const barWidth = 10
 //   - ana@example.com · Max 20x
 //     weekly            ▓░░░░░░░░░    1%  resets Sat 18:00
 //     home@example.net · Pro · not in the auto-switch pool
-//     unreadable: login expired — add it again
+//     unreadable: login ended — log in again
+//     log in again: ccswitch login home@example.net
 //
 // then the Codex login when there is one, the auto-switch setting, the Claude Code versions, the undo offer and,
 // when lastError, the last operation's error. A read older than
