@@ -238,8 +238,11 @@ func (s *shell) click(r tray.Row) {
 	case tray.ActUpdate:
 		s.update()
 	case tray.ActAdd:
-		name, args := tray.AddCommand(runtime.GOOS, s.o.CLIPath)
+		name, args := tray.TerminalCommand(runtime.GOOS, s.o.CLIPath, "add")
 		s.failed("Could not open a terminal for ccswitch add", s.o.Start(name, args...))
+	case tray.ActLogin:
+		name, args := tray.TerminalCommand(runtime.GOOS, s.o.CLIPath, "login", r.Arg)
+		s.failed("Could not open a terminal for ccswitch login", s.o.Start(name, args...))
 	case tray.ActOpenLog:
 		s.failed("Could not open the log", s.app.Browser.OpenFile(s.o.LogPath))
 	case tray.ActAutostart:

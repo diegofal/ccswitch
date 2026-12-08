@@ -62,6 +62,7 @@ Usage: ccswitch <command>
   use <email>            make that account the live login
   undo                   switch back after the last switch, while that is offered
   add                    log in another account (opens the browser)
+  login <email>          log an account in again before or after its login ends (opens the browser)
   remove <email>         forget an account (not the active one)
   pool <email> on|off    let auto-switch use the account, or not
   auto on|off            switch by itself when the active account reaches the threshold
@@ -127,6 +128,8 @@ func (r *runner) operation(cmd string, rest []string) int {
 		return r.noArgs(cmd, rest, func() int { return r.result(sw.Undo(r.ctx)) })
 	case "add":
 		return r.noArgs(cmd, rest, func() int { return r.result(sw.Add(r.ctx)) })
+	case "login":
+		return r.withEmail(cmd, rest, 1, func(email string) int { return r.result(sw.LogInAgain(r.ctx, email)) })
 	case "use":
 		return r.withEmail(cmd, rest, 1, func(email string) int { return r.result(sw.Switch(r.ctx, email)) })
 	case "remove":

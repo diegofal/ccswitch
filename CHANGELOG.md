@@ -50,6 +50,32 @@ Each entry takes this shape:
 
 ## Unreleased
 
+### A login's end is said three days ahead, with "Log in again" one click away
+
+**What.** Each account shows when its login ends once 3 days or less are left ("login ends in 2d 3h ·
+Wed 02:52"), with a **Log in again…** row in the tray and `ccswitch login <email>` in the CLI; a
+"Login ending" notification goes out at 3 days and at 1 day. Log in again opens the browser with the
+email filled in and refuses a login of another account. Once a login has ended the account says "login
+ended — log in again", is not asked any more, is never an auto-switch target, and when it is the
+active one the auto-switch moves off it at any percent. A token refresh refused with `400
+invalid_grant` now reads as an ended login instead of an HTTP error.
+
+**Why.** Two accounts broke on 2026-12-07 and 2026-12-08 although ccswitch refreshed them every 8 hours:
+a login ends at `refreshTokenExpiresAt`, ~29 days after the browser login, and refreshing does not move
+it (PLAN F2, corrected). The design assumed the opposite (D2 refreshed ahead of the date), so nothing
+warned, and the only cure is a new login. Adding the active account again was also silently undone:
+the new login went to the vault only and the next capture put the old live one back.
+
+**Decisions.** Warn at 3 days and 1 day, not every poll; send only the tightest warning that is due.
+The new login of the active account is written to Claude Code (only the three keys of hard rule 3); it
+is a login the user just made, not a refresh, so hard rule 4 holds. Refreshing ahead of the end was
+removed rather than kept "in case": it never extended anything. `scripts/vaultfacts.go` prints the
+vault's dates without tokens, for the next time.
+
+**Breaking.** None. `ccswitch add` is unchanged; `ccswitch login <email>` is new.
+
+**Links.** PLAN F2, D2, D17; runbook 2026-12-08.
+
 ### The pages say where cgo is needed, that the repository is public, and that a zip prints its tag
 
 **What.** Three statements in the documents were corrected against what was checked on 2026-12-02.

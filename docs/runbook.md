@@ -76,6 +76,27 @@ _Nothing pending._
   **Reversible?** How to undo it, or a plain statement that it cannot be undone.
 -->
 
+### 2026-12-08 — Read the vault's login dates after two accounts went unreadable
+
+| | |
+| --- | --- |
+| **Environment** | the real login on this PC (the vault, read only) |
+| **Who** | A Claude Code session, at the maintainer's request ("help me recover these accounts") |
+| **Why** | The tray showed two accounts unreadable: one "claudeAiOauth has no refreshToken", one "refresh: token refresh: HTTP 400 … Refresh token expired". |
+
+```bash
+go run scripts/vaultfacts.go   # prints per account: captured, has access/refresh token, both expiry dates; never a token
+```
+
+**Outcome.** Every account's stored `refreshTokenExpiresAt` matched when it broke: the first (active at
+the time) ended 2026-12-07 02:02 and Claude Code itself lost the tokens; the second ended 2026-12-08
+09:55, refreshed fine at 05:19 and was refused at 13:35. The active account then ended 2026-12-09
+02:52; the fourth (added again 2026-12-02) ends 2026-12-31. So a login ends ~29 days after the
+browser login whatever the refreshes (PLAN F2 corrected, D17 built). Recovery is a new browser login
+per account; nothing was written to the vault or to `~/.claude` by this read.
+
+**Reversible?** Nothing to undo: read only.
+
 ### 2026-12-02 — The v0.1.0 Windows zip prints its tag
 
 Nothing was published or changed on GitHub; it is here because it is the first recorded run of the

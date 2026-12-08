@@ -22,8 +22,14 @@ F1. The active login lives in two files:
     planDisplayName, …}. Claude Code rewrites this file often; patch it read-modify-write, atomically.
   - macOS keeps the credentials in the Keychain (item `Claude Code-credentials`, same JSON) instead of the
     file. Not checked here (no Mac): see V5.
-F2. Access token lives ~12 h (`expiresAt`), refresh token ~28 days (`refreshTokenExpiresAt`). An account
-    nobody refreshes for 28 days is lost and must be added again.
+F2. Access token lives ~8–12 h (`expiresAt`). **A login ends at `refreshTokenExpiresAt`, about 29 days
+    after the browser login, however often it is refreshed** (corrected 2026-12-08; it said "an account
+    nobody refreshes for 28 days is lost"). Seen on the real vault: two accounts refreshed every ~8 h
+    since 2026-11-29 were refused at their stored date with `400 {"error": "invalid_grant",
+    "error_description": "Refresh token expired"}`; one refresh 4 h before the date still worked. The
+    one that was active lost its tokens inside Claude Code too (Claude Code left `claudeAiOauth`
+    without `accessToken`/`refreshToken`), so Claude Code's own refreshes do not move the date either.
+    A refresh does not return a new date. Only a new browser login brings the account back (D17).
 F3. Usage: `GET https://api.anthropic.com/api/oauth/usage` with `Authorization: Bearer <accessToken>` and
     `anthropic-beta: oauth-2025-04-20` → 200 JSON. The generic part is `limits[]`:
     `{kind, group ("weekly"|…), percent, severity ("normal"|…), resets_at, scope{model{display_name}}, is_active}`.
@@ -81,8 +87,8 @@ D1. **Token swap in the one `~/.claude`**, not one config folder per account. Re
     settings, plugins and MCP logins stay shared; after a switch `claude --continue` resumes the same chat.
 D2. **The switcher never refreshes the active account's token.** Claude Code owns it. Before any switch the
     live tokens are read back into the vault (they may have been refreshed). Inactive accounts are refreshed
-    by the switcher only (nobody else uses those tokens), when expired and at the latest 7 days before the
-    refresh token dies.
+    by the switcher only (nobody else uses those tokens), when expired or refused. (Refreshing ahead of the
+    login's end was dropped 2026-12-08: it does not move the end, F2.)
 D3. **Add account = `CLAUDE_CONFIG_DIR=<scratch> claude auth login` in the user's terminal**, then harvest
     the two files from the scratch folder into the vault and delete the scratch folder. The real login is
     untouched. The tray's "Add account…" opens a terminal running `ccswitch add`.
@@ -142,6 +148,19 @@ D16. **A limit reset is spent only by an explicit act, on fresh facts.** `ResetC
     Codex answers the read right after with the numbers from before (seen 2026-11-30), and those must not
     offer a second reset. Claude's limit resets and paid usage credits (F9) are neither shown nor changed:
     the server answers ccswitch "ineligible: surface", and ccswitch does not pass itself off as Claude Code.
+
+D17. **A login's end is said ahead, and "Log in again" is one click** (2026-12-08, after F2 was corrected).
+    Within 3 days of `refreshTokenExpiresAt` the account shows "login ends in 2d 3h · Wed 02:52" and a
+    "Log in again…" row (tray) / `ccswitch login <email>` (CLI); a notification "Login ending" goes out
+    when 3 days and when 1 day are left. `LogInAgain` is Add with the email filled in on the login page
+    (`claude auth login --email`); a login of another account is refused and nothing saved. A new login
+    of the **active** account is also written to Claude Code: left in the vault only, the next capture
+    would put the old live login back over it. Once the date passes the account is not asked at all
+    (reads "login ended — log in again"), is never an auto-switch target, and an active account whose
+    login ended is switched away from at any percent (Claude Code is logged out by then). A refused
+    refresh (`401`/`403` or `400 invalid_grant`) or a missing refresh token reads the same.
+    Open: whether a Claude Code session already running writes its old tokens back over the new login
+    of the active account is V3's question; until V3 is closed, restart open sessions after it.
 
 Alternatives rejected: Tauri/Electron (new stack, bigger binaries); `CLAUDE_CONFIG_DIR` per account (splits
 history and MCP logins); a details window in v1 (menu rows with bars carry the same facts; window is M2).
@@ -274,7 +293,9 @@ costs meanwhile and what would close it is in [docs/debt-register.md](docs/debt-
 - V3 Does a running `claude` session pick up swapped tokens? Test: long interactive session, switch, send a
   message, check which account's usage moved. Outcome decides the notification text ("new sessions and
   `claude --continue`" vs nothing). **Open.**
-- V4 Refresh endpoint (F4) works for an inactive account and returns a new refresh token. **Open.**
+- V4 Refresh endpoint (F4) works for an inactive account and returns a new refresh token. **Open.** The
+  log shows inactive refreshes working every ~8 h from 2026-11-29 to 2026-12-08; they never move the
+  login's end (F2).
 - V5 macOS: Keychain item name/shape and `security` adapter; notifications from an unsigned Wails app.
   Ships untested until a Mac is available; the tray is still built for darwin in CI. **Open.**
 - V6 `claude update` run from a process without a console (tray) installs and `--version` changes.

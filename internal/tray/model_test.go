@@ -1,6 +1,7 @@
 package tray
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -426,5 +427,26 @@ func TestMenuModelOthersBySoonestAvailable(t *testing.T) {
 	want := []string{"work@x.com", "fresh@x.com", "tue@x.com", "thu@x.com", "broken@x.com"}
 	if strings.Join(order, " ") != strings.Join(want, " ") {
 		t.Errorf("order = %v, want %v", order, want)
+	}
+}
+
+func TestMenuModelLoginEndingAndEnded(t *testing.T) {
+	st := twoAccounts()
+	st.Accounts[0].LoginEndsAt = t0.Add(50 * time.Hour)
+	st.Accounts[1].LoginEndsAt = t0.Add(-time.Hour)
+	st.Accounts[1].Usage = domain.Unreadable(errors.New("login ended — log in again"), t0)
+	want := `+ (dot ok) ana@example.com · Max 20x · in use
++ (ring ok 1)     weekly  ▰▱▱▱▱▱▱▱▱▱  1 %  resets in 5d 6h · Sat 18:00
++     login ends in 2d 2h · Wed 14:00
+>     Log in again… [login ana@example.com]
+---
++ (dot unreadable) personal@x.com · Pro
++     login ended 11:00 — log in again
+>     Log in again… [login personal@x.com]
+---
+`
+	got := dump(MenuModel(st, domain.DefaultSettings(), t0, maxAge, UI{}))
+	if !strings.HasPrefix(got, want) {
+		t.Errorf("menu =\n%s\nwant it to start with\n%s", got, want)
 	}
 }

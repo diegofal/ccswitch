@@ -11,10 +11,6 @@ import (
 	"github.com/diegofal/ccswitch/internal/ports"
 )
 
-// refreshAhead is how long before its refresh token dies an inactive
-// account is refreshed even if its access token is still good (PLAN D2).
-const refreshAhead = 7 * 24 * time.Hour
-
 // Poll is one round of the poll loop (PLAN §4): capture the live login, read
 // the usage of every account that is due (the active one every PollActive,
 // the others every PollInactive; full = all of them now), post new alerts,
@@ -60,14 +56,18 @@ func (s *session) due(email string) bool {
 }
 
 // readUsage reads account i's usage into the session, refreshing an
-// inactive account's tokens when they are expired, its refresh token is
-// about to die, or the endpoint refuses its token. The active account is
-// never refreshed: Claude Code owns its tokens (PLAN D2).
+// inactive account's tokens when they are expired or the endpoint refuses
+// its token. The active account is never refreshed: Claude Code owns its
+// tokens (PLAN D2). A login that has ended is not asked at all (PLAN F2).
 func (sw *Switcher) readUsage(s *session, i int) {
 	email := s.accts[i].Email
 	active := email == s.st.Active
 	s.fetched[email] = true
-	if !active && needsRefresh(s.accts[i], s.now) {
+	if domain.LoginEnded(s.accts[i].LoginEndsAt(), s.now) {
+		s.usage[email] = domain.Unreadable(errLoginExpired, s.now)
+		return
+	}
+	if !active && s.accts[i].Expired(s.now) {
 		if err := sw.refresh(s, i); err != nil {
 			s.usage[email] = domain.Unreadable(err, s.now)
 			return
@@ -100,22 +100,6 @@ func (sw *Switcher) fetch(s *session, a domain.Account) (domain.Usage, error) {
 	return u, nil
 }
 
-func needsRefresh(a domain.Account, now time.Time) bool {
-	if a.Expired(now) {
-		return true
-	}
-	dies, err := a.RefreshExpiresAt()
-	if err != nil || dies.IsZero() {
-		return false
-	}
-	// The refresh response does not say when the new refresh token dies, so
-	// the stored date outlives a refresh. CapturedAt (set on every refresh)
-	// tells whether the refresh token was renewed since that date's week
-	// began.
-	from := dies.Add(-refreshAhead)
-	return !now.Before(from) && a.CapturedAt.Before(from)
-}
-
 // refresh renews inactive account i's tokens and saves them to the vault at
 // once: the old refresh token is dead from here on. Callers make sure i is
 // not the active account.
@@ -123,7 +107,8 @@ func (sw *Switcher) refresh(s *session, i int) error {
 	a := s.accts[i]
 	rt, err := a.RefreshToken()
 	if err != nil {
-		return err
+		sw.d.Log.Printf("no refresh token for %s: %v", a.Email, err)
+		return errLoginExpired
 	}
 	t, err := sw.d.Usage.Refresh(s.ctx, rt)
 	if errors.Is(err, ports.ErrUnauthorized) {
@@ -151,12 +136,17 @@ func (sw *Switcher) refresh(s *session, i int) error {
 	return nil
 }
 
-// alert posts every alert not sent yet (PLAN D7), says once when a read
-// starts failing, and forgets the keys of windows that have reset.
+// alert posts every alert not sent yet (PLAN D7), warns ahead of a login's
+// end (PLAN D17), says once when a read starts failing, and forgets the
+// keys of windows that have reset.
 func (sw *Switcher) alert(s *session, prev map[string]domain.Usage) {
 	for _, a := range s.accts {
 		for _, al := range domain.Alerts(a.Email, prev[a.Email], s.usage[a.Email], s.set.AlertThresholds, s.st.Fired) {
 			sw.notifyOnce(s, al.Key, alertTitle(al), al.Message)
+		}
+		for _, al := range domain.LoginEndAlerts(a.Email, a.LoginEndsAt(), s.now, s.st.Fired) {
+			sw.d.Log.Printf("%s", al.Message)
+			sw.notifyOnce(s, al.Key, "Login ending", al.Message)
 		}
 		if al, ok := domain.UnreadableAlert(a.Email, prev[a.Email], s.usage[a.Email]); ok {
 			sw.d.Log.Printf("%s", al.Message)
@@ -177,12 +167,14 @@ func alertTitle(a domain.Alert) string {
 }
 
 // auto is the auto-switch (PLAN D8). Only when the active account is at or
-// over the threshold are the other in-pool accounts read again, so the
-// decision never rests on a number up to PollInactive old.
+// over the threshold, or its login has ended, are the other in-pool accounts
+// read again, so the decision never rests on a number up to PollInactive
+// old.
 func (sw *Switcher) auto(s *session) {
 	from := s.st.Active
 	cur, over := s.binding(from)
-	if over {
+	ended := s.loginEnded(from)
+	if over || ended {
 		for i, a := range s.accts {
 			if a.Email != from && a.InPool && !s.fetched[a.Email] {
 				sw.readUsage(s, i)
@@ -191,15 +183,21 @@ func (sw *Switcher) auto(s *session) {
 	}
 	var others []domain.Candidate
 	for _, a := range s.accts {
-		others = append(others, domain.Candidate{Email: a.Email, InPool: a.InPool, Usage: s.usage[a.Email]})
+		others = append(others, domain.Candidate{Email: a.Email, InPool: a.InPool, Usage: s.usage[a.Email],
+			LoginEnded: domain.LoginEnded(a.LoginEndsAt(), s.now)})
 	}
-	active := domain.Candidate{Email: from, Usage: s.usage[from]}
+	active := domain.Candidate{Email: from, Usage: s.usage[from], LoginEnded: ended}
 	d := domain.Decide(active, others, s.set.ThresholdPercent, s.now, MaxAge(s.set))
 	if !d.Switch {
-		if over {
+		if over || ended {
 			sw.d.Log.Printf("auto-switch: %s", d.Reason)
-			// Said once per window of the binding limit, not every poll.
+			// Said once per window of the binding limit, not every poll. An
+			// ended login's key has three parts so State.Prune keeps it:
+			// its date is already past.
 			key := from + "|auto-stay|" + cur.ResetsAt.UTC().Round(time.Minute).Format(time.RFC3339) + "|stay"
+			if ended {
+				key = from + "|login-ended-stay|" + s.accts[s.find(from)].LoginEndsAt().UTC().Format(time.RFC3339)
+			}
 			sw.notifyOnce(s, key, "Auto-switch", d.Reason)
 		}
 		return
@@ -209,8 +207,17 @@ func (sw *Switcher) auto(s *session) {
 		return
 	}
 	sw.d.Log.Printf("auto-switch: %s", d.Reason)
-	sw.notify(s, "Switched account", fmt.Sprintf("Switched to %s · %s %s resets at %s",
-		d.To, from, cur.Label(), domain.ResetText(cur.ResetsAt, s.now)))
+	why := fmt.Sprintf("%s %s resets at %s", from, cur.Label(), domain.ResetText(cur.ResetsAt, s.now))
+	if ended {
+		why = from + "'s login has ended"
+	}
+	sw.notify(s, "Switched account", fmt.Sprintf("Switched to %s · %s", d.To, why))
+}
+
+// loginEnded reports whether the account's login has ended (PLAN F2).
+func (s *session) loginEnded(email string) bool {
+	i := s.find(email)
+	return i >= 0 && domain.LoginEnded(s.accts[i].LoginEndsAt(), s.now)
 }
 
 // binding is the email's binding limit, and whether it is readable and at

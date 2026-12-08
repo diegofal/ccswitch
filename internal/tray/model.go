@@ -27,6 +27,7 @@ const (
 	ActCodex     = "codex-reset"
 	ActUndo      = "undo"
 	ActAdd       = "add"
+	ActLogin     = "login" // Arg = the account's email
 	ActUpdate    = "update"
 	ActRefresh   = "refresh"
 	ActOpenLog   = "log"
@@ -145,8 +146,15 @@ func accountRows(a domain.AccountState, active bool, now time.Time, maxAge time.
 	}
 	percent, level := usageLevel(a.Usage, now, maxAge)
 	rows := []Row{bright(head, Mark{Shape: MarkDot, Level: level, Percent: percent})}
-	rows = append(rows, usageRows(a.Usage, now, maxAge)...)
-	if !active {
+	ended := domain.LoginEnded(a.LoginEndsAt, now)
+	if !ended {
+		rows = append(rows, usageRows(a.Usage, now, maxAge)...)
+	}
+	if domain.LoginEnding(a.LoginEndsAt, now) {
+		rows = append(rows, bright(indent+domain.LoginEndText(a.LoginEndsAt, now), Mark{}),
+			action(indent+"Log in again…", ActLogin, a.Email))
+	}
+	if !active && !ended {
 		rows = append(rows, action(indent+"Use this account", ActUse, a.Email))
 	}
 	return rows

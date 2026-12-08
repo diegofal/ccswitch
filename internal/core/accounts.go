@@ -17,7 +17,7 @@ import (
 // replaces that account's login (D13). The lock is not held while the user
 // logs in in the browser: that can take minutes and the tray keeps polling.
 func (sw *Switcher) Add(ctx context.Context) (domain.State, error) {
-	l, err := sw.loginInScratch(ctx)
+	l, err := sw.loginInScratch(ctx, "")
 	return sw.run(ctx, func(s *session) error {
 		if l.Credentials == nil {
 			return err
@@ -26,23 +26,49 @@ func (sw *Switcher) Add(ctx context.Context) (domain.State, error) {
 	})
 }
 
+// LogInAgain is Add for an account already in the vault whose login is
+// ending or has ended (PLAN D17): the login page comes with its email filled
+// in, and a login of another account is refused, nothing saved. The active
+// account's new login is written to Claude Code too.
+func (sw *Switcher) LogInAgain(ctx context.Context, email string) (domain.State, error) {
+	email = normalize(email)
+	l, err := sw.loginInScratch(ctx, email)
+	return sw.run(ctx, func(s *session) error {
+		if s.find(email) < 0 {
+			return errors.Join(err, fmt.Errorf("no account %s", email))
+		}
+		if l.Credentials == nil {
+			return err
+		}
+		got, gerr := l.Email()
+		if gerr != nil {
+			return errors.Join(err, fmt.Errorf("the new login: %w", gerr))
+		}
+		if got != email {
+			return errors.Join(err, fmt.Errorf("logged in as %s, not %s: nothing saved", got, email))
+		}
+		return errors.Join(err, sw.addLogin(s, l))
+	})
+}
+
 // loginInScratch returns the login a scratch `claude auth login` left, and
 // any error, including one removing the folder (it holds tokens). A login
-// returned with an error is still good.
-func (sw *Switcher) loginInScratch(ctx context.Context) (domain.Login, error) {
+// returned with an error is still good. email, when set, is filled in on
+// the login page.
+func (sw *Switcher) loginInScratch(ctx context.Context, email string) (domain.Login, error) {
 	dir, err := sw.d.ScratchDir()
 	if err != nil {
 		return domain.Login{}, fmt.Errorf("make a scratch folder: %w", err)
 	}
-	l, err := sw.harvest(ctx, dir)
+	l, err := sw.harvest(ctx, dir, email)
 	if rerr := os.RemoveAll(dir); rerr != nil {
 		err = errors.Join(err, fmt.Errorf("remove the scratch folder: %w", rerr))
 	}
 	return l, err
 }
 
-func (sw *Switcher) harvest(ctx context.Context, dir string) (domain.Login, error) {
-	if err := sw.d.Claude.Login(ctx, dir); err != nil {
+func (sw *Switcher) harvest(ctx context.Context, dir, email string) (domain.Login, error) {
+	if err := sw.d.Claude.Login(ctx, dir, email); err != nil {
 		return domain.Login{}, fmt.Errorf("claude auth login: %w", err)
 	}
 	l, err := sw.d.LoginStoreAt(dir).Read()
@@ -54,7 +80,9 @@ func (sw *Switcher) harvest(ctx context.Context, dir string) (domain.Login, erro
 
 // addLogin captures the live login first, so the active account is known
 // and never refreshed by the usage read. Without a readable live login (a
-// first account, or a broken one) the account is still added, unread.
+// first account, or a broken one) the account is still added, unread. A new
+// login of the active account is written to Claude Code as well: left only
+// in the vault, the next capture would put the old live one back over it.
 func (sw *Switcher) addLogin(s *session, l domain.Login) error {
 	captureErr := sw.capture(s)
 	a, err := domain.AccountFromLogin(l, s.now)
@@ -73,6 +101,13 @@ func (sw *Switcher) addLogin(s *session, l domain.Login) error {
 	sw.d.Log.Printf("added %s", a.Email)
 	if captureErr != nil {
 		return captureErr
+	}
+	if a.Email == s.st.Active {
+		if err := sw.d.Login.Write(a.Login); err != nil {
+			return fmt.Errorf("write the new login of %s to Claude Code: %w", a.Email, err)
+		}
+		s.live = a.Login
+		sw.d.Log.Printf("wrote the new login of %s to Claude Code", a.Email)
 	}
 	sw.readUsage(s, i)
 	return nil

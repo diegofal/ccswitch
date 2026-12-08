@@ -33,6 +33,7 @@ type AccountState struct {
 	Email, OrgName, Plan string
 	InPool               bool
 	Usage                Usage
+	LoginEndsAt          time.Time // when the login ends (PLAN F2); zero when it does not say
 }
 
 // Undo is the switch back offered after an automatic switch.

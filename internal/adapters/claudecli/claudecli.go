@@ -74,13 +74,18 @@ func (*CLI) AuthStatus(ctx context.Context, configDir string) (ports.AuthStatus,
 }
 
 // Login runs `claude auth login` in this terminal, with CLAUDE_CONFIG_DIR
-// set to configDir unless it is "", and waits until the user is done.
-func (*CLI) Login(ctx context.Context, configDir string) error {
+// set to configDir unless it is "", and waits until the user is done. A
+// non-empty email is filled in on the login page (--email).
+func (*CLI) Login(ctx context.Context, configDir, email string) error {
 	bin, err := paths.ClaudeBin()
 	if err != nil {
 		return err
 	}
-	return execx.RunInteractive(ctx, configEnv(configDir), bin, "auth", "login")
+	args := []string{"auth", "login"}
+	if email != "" {
+		args = append(args, "--email", email)
+	}
+	return execx.RunInteractive(ctx, configEnv(configDir), bin, args...)
 }
 
 func configEnv(configDir string) []string {

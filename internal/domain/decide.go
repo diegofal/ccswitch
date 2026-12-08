@@ -11,6 +11,11 @@ type Candidate struct {
 	Email  string
 	InPool bool
 	Usage  Usage
+	// LoginEnded: the login has ended (PLAN F2). An active account whose
+	// login ended has left Claude Code logged out, so it is switched away
+	// from whatever its usage says; a target whose login ended is never
+	// picked.
+	LoginEnded bool
 }
 
 // Decision is the auto-switch's answer; Reason is a short English sentence
@@ -26,22 +31,13 @@ type Decision struct {
 // fresh usage and the lowest binding percent under threshold (tie: the one
 // whose binding limit resets first). The target is under the threshold by
 // construction, so the rule cannot flap. An active account whose usage is
-// unreadable or stale never triggers a switch: there is no fact to act on.
+// unreadable or stale never triggers a switch: there is no fact to act on,
+// unless its login has ended: then the best target is taken at any percent.
 func Decide(active Candidate, others []Candidate, threshold float64, now time.Time, maxAge time.Duration) Decision {
-	switch {
-	case active.Usage.Err != "":
-		return Decision{Reason: "Active account usage is unreadable."}
-	case !active.Usage.Fresh(now, maxAge):
-		return Decision{Reason: "Active account usage is stale."}
+	head, stay := activeHead(active, threshold, now, maxAge)
+	if stay != "" {
+		return Decision{Reason: stay}
 	}
-	cur, ok := active.Usage.Binding()
-	if !ok {
-		return Decision{Reason: "Active account has no active limit."}
-	}
-	if cur.Percent < threshold {
-		return Decision{Reason: fmt.Sprintf("Active account at %s %%, under threshold %s %%.", pct(cur.Percent), pct(threshold))}
-	}
-	head := fmt.Sprintf("Active account at %s %%", pct(cur.Percent))
 	s := scanTargets(active.Email, others, threshold, now, maxAge)
 	switch {
 	case s.best != nil:
@@ -50,6 +46,27 @@ func Decide(active Candidate, others []Candidate, threshold float64, now time.Ti
 		return Decision{Reason: head + ", no other account."}
 	}
 	return Decision{Reason: fmt.Sprintf("%s, no account to switch to: %s.", head, s.why())}
+}
+
+// activeHead is why the active account should be left, or, when it should
+// not, the reason it stays.
+func activeHead(active Candidate, threshold float64, now time.Time, maxAge time.Duration) (head, stay string) {
+	switch {
+	case active.LoginEnded:
+		return "Active account's login has ended", ""
+	case active.Usage.Err != "":
+		return "", "Active account usage is unreadable."
+	case !active.Usage.Fresh(now, maxAge):
+		return "", "Active account usage is stale."
+	}
+	cur, ok := active.Usage.Binding()
+	if !ok {
+		return "", "Active account has no active limit."
+	}
+	if cur.Percent < threshold {
+		return "", fmt.Sprintf("Active account at %s %%, under threshold %s %%.", pct(cur.Percent), pct(threshold))
+	}
+	return fmt.Sprintf("Active account at %s %%", pct(cur.Percent)), ""
 }
 
 // targets is the outcome of looking at every other account: the best one,
@@ -72,7 +89,7 @@ func scanTargets(activeEmail string, others []Candidate, threshold float64, now 
 			s.outOfPool++
 			continue
 		}
-		if !c.Usage.Fresh(now, maxAge) {
+		if c.LoginEnded || !c.Usage.Fresh(now, maxAge) {
 			s.stale++
 			continue
 		}

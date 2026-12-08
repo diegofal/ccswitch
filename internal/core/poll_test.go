@@ -109,31 +109,6 @@ func TestActiveAccountIsNeverRefreshed(t *testing.T) {
 	}
 }
 
-func TestInactiveRefreshedWhenItsRefreshTokenDiesWithinAWeek(t *testing.T) {
-	r := newRig(t, "a@x", "b@x")
-	// b's refresh token dies at t0+28d; its access token is still good.
-	r.clock.T = t0.Add(21*24*time.Hour + time.Hour)
-	now := r.clock.Now()
-	for i, a := range r.vault.Accounts {
-		r.vault.Accounts[i] = withTokens(t, a, domain.Tokens{Access: access(a.Email), Refresh: refresh(a.Email), ExpiresAt: now.Add(6 * time.Hour)})
-	}
-	r.usage.RefreshResult = domain.Tokens{Access: "fake-access-new", Refresh: "fake-refresh-new", ExpiresAt: now.Add(12 * time.Hour)}
-	r.usage.Usages["fake-access-new"] = usage(5)
-
-	r.mustNoError(r.sw.Poll(ctx, true))
-	if got := r.calls("refresh"); !slices.Equal(got, []string{"refresh " + refresh("b@x")}) {
-		t.Fatalf("refreshes = %v, want b's once", got)
-	}
-
-	// The response carries no new refresh-token expiry, so the stored one
-	// is still inside the week: once refreshed, it must not repeat.
-	r.clock.Advance(15 * time.Minute)
-	r.mustNoError(r.sw.Poll(ctx, true))
-	if got := r.calls("refresh"); len(got) != 1 {
-		t.Errorf("refreshes = %v, want no repeat", got)
-	}
-}
-
 func TestInactiveUnauthorizedRefreshesOnceAndRetries(t *testing.T) {
 	r := newRig(t, "a@x", "b@x")
 	r.usage.Errs[access("b@x")] = fmt.Errorf("usage: %w", ports.ErrUnauthorized)
@@ -158,7 +133,7 @@ func TestRefreshFailures(t *testing.T) {
 		usageErr  string
 		lastError string
 	}{
-		{"refresh refused", func(r *rig) { r.usage.Errs[refresh("b@x")] = fmt.Errorf("token: %w", ports.ErrUnauthorized) }, "login expired — add it again", ""},
+		{"refresh refused", func(r *rig) { r.usage.Errs[refresh("b@x")] = fmt.Errorf("token: %w", ports.ErrUnauthorized) }, "login ended — log in again", ""},
 		{"refresh fails", func(r *rig) { r.usage.Errs[refresh("b@x")] = errors.New("HTTP 503") }, "HTTP 503", ""},
 		{"incomplete tokens", func(r *rig) { r.usage.RefreshResult = domain.Tokens{Access: "only-access"} }, "incomplete", "incomplete"},
 		{"vault save fails", func(r *rig) {

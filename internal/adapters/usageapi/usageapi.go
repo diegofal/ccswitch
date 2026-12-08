@@ -157,9 +157,25 @@ func send(hc *http.Client, userAgent string, req *http.Request, what, secret str
 		return body, nil
 	case http.StatusUnauthorized, http.StatusForbidden:
 		return nil, fmt.Errorf("%s: HTTP %d: %w", what, resp.StatusCode, ports.ErrUnauthorized)
-	default:
-		return nil, fmt.Errorf("%s: HTTP %d: %s", what, resp.StatusCode, excerpt(body, secret))
+	case http.StatusBadRequest:
+		// The token endpoint refuses a dead refresh token with 400
+		// invalid_grant (OAuth 2.0, RFC 6749 §5.2), seen 2026-12-08.
+		if oauthError(body) == "invalid_grant" {
+			return nil, fmt.Errorf("%s: HTTP %d invalid_grant: %w", what, resp.StatusCode, ports.ErrUnauthorized)
+		}
 	}
+	return nil, fmt.Errorf("%s: HTTP %d: %s", what, resp.StatusCode, excerpt(body, secret))
+}
+
+// oauthError is the "error" member of an OAuth error body, "" if none.
+func oauthError(body []byte) string {
+	var e struct {
+		Error string `json:"error"`
+	}
+	if json.Unmarshal(body, &e) != nil {
+		return ""
+	}
+	return e.Error
 }
 
 // excerpt is the start of a response body, on one line, without the secret.

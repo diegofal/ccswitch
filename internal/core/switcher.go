@@ -53,8 +53,9 @@ func New(d Deps) *Switcher { return &Switcher{d: d} }
 // never a switch target.
 func MaxAge(s domain.Settings) time.Duration { return 3 * s.PollInactive }
 
-// errLoginExpired marks an account whose refresh token is refused.
-var errLoginExpired = errors.New("login expired — add it again")
+// errLoginExpired marks an account whose login has ended or whose refresh
+// token is refused or missing: only a new browser login brings it back.
+var errLoginExpired = errors.New("login ended — log in again")
 
 // session is one locked operation: settings, state and vault are loaded
 // once at the start and written once at the end.
@@ -137,7 +138,8 @@ func (s *session) finish(err error) {
 	if s.loaded {
 		out := make([]domain.AccountState, len(s.accts))
 		for i, a := range s.accts {
-			out[i] = domain.AccountState{Email: a.Email, OrgName: a.OrgName, Plan: a.Plan, InPool: a.InPool, Usage: s.usage[a.Email]}
+			out[i] = domain.AccountState{Email: a.Email, OrgName: a.OrgName, Plan: a.Plan, InPool: a.InPool,
+				Usage: s.usage[a.Email], LoginEndsAt: a.LoginEndsAt()}
 		}
 		s.st.Accounts = out
 	}
