@@ -57,8 +57,9 @@ Wed 02:52"), with a **Log in again…** row in the tray and `ccswitch login <ema
 "Login ending" notification goes out at 3 days and at 1 day. Log in again opens the browser with the
 email filled in and refuses a login of another account. Once a login has ended the account says "login
 ended — log in again", is not asked any more, is never an auto-switch target, and when it is the
-active one the auto-switch moves off it at any percent. A token refresh refused with `400
-invalid_grant` now reads as an ended login instead of an HTTP error.
+active one the auto-switch moves off it at any percent, offering no undo back to it; `ccswitch use`
+refuses it. A token refresh refused with `400 invalid_grant` now reads as an ended login instead of an
+HTTP error, and gets the same "Log in again…" even when the server refuses before the stored date.
 
 **Why.** Two accounts broke on 2026-12-07 and 2026-12-08 although ccswitch refreshed them every 8 hours:
 a login ends at `refreshTokenExpiresAt`, ~29 days after the browser login, and refreshing does not move

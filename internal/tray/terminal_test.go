@@ -26,9 +26,28 @@ func TestTerminalCommand(t *testing.T) {
 		{"freebsd", "/usr/local/bin/ccswitch", []string{"login", "a@example.com"}, "x-terminal-emulator", []string{"-e", "/usr/local/bin/ccswitch", "login", "a@example.com"}},
 	}
 	for _, c := range cases {
-		name, args := TerminalCommand(c.goos, c.cli, c.cmd...)
+		name, args, err := TerminalCommand(c.goos, c.cli, c.cmd...)
+		if err != nil {
+			t.Errorf("TerminalCommand(%s, %q, %q): %v", c.goos, c.cli, c.cmd, err)
+		}
 		if name != c.name || !reflect.DeepEqual(args, c.args) {
 			t.Errorf("TerminalCommand(%s, %q) =\n  %s %q\nwant\n  %s %q", c.goos, c.cli, name, args, c.name, c.args)
 		}
+	}
+}
+
+// cmd reads & | < > ^ and % in start's arguments, so an address holding one
+// must never reach it.
+func TestTerminalCommandRefusesWhatCmdWouldRun(t *testing.T) {
+	for _, arg := range []string{"a&calc@example.com", "a|b@example.com", "a^b@example.com", "a%PATH%@example.com", `a"b@example.com`, "a<b@example.com", "a>b@example.com", "a(b)@example.com"} {
+		if _, _, err := TerminalCommand("windows", `C:\ccswitch.exe`, "login", arg); err == nil {
+			t.Errorf("%q: want an error", arg)
+		}
+	}
+	if _, _, err := TerminalCommand("windows", `C:\ccswitch.exe`, "login", "first.last+tag@example.co.uk"); err != nil {
+		t.Errorf("an ordinary address: %v", err)
+	}
+	if _, _, err := TerminalCommand("darwin", "/ccswitch", "login", "a&b@example.com"); err != nil {
+		t.Errorf("darwin quotes its arguments: %v", err)
 	}
 }

@@ -450,3 +450,18 @@ func TestMenuModelLoginEndingAndEnded(t *testing.T) {
 		t.Errorf("menu =\n%s\nwant it to start with\n%s", got, want)
 	}
 }
+
+func TestMenuModelRefusedLoginOffersLogInAgain(t *testing.T) {
+	st := twoAccounts()
+	st.Accounts[1].LoginEndsAt = t0.Add(20 * 24 * time.Hour)
+	st.Accounts[1].Usage = domain.Unreadable(domain.ErrLoginEnded, t0)
+	got := dump(MenuModel(st, domain.DefaultSettings(), t0, maxAge, UI{}))
+	want := `+ (dot unreadable) personal@x.com · Pro
++     unreadable: login ended — log in again
+>     Log in again… [login personal@x.com]
+---
+`
+	if !strings.Contains(got, want) {
+		t.Errorf("menu =\n%s\nwant it to hold\n%s", got, want)
+	}
+}

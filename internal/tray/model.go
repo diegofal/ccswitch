@@ -150,11 +150,15 @@ func accountRows(a domain.AccountState, active bool, now time.Time, maxAge time.
 	if !ended {
 		rows = append(rows, usageRows(a.Usage, now, maxAge)...)
 	}
-	if domain.LoginEnding(a.LoginEndsAt, now) {
-		rows = append(rows, bright(indent+domain.LoginEndText(a.LoginEndsAt, now), Mark{}),
-			action(indent+"Log in again…", ActLogin, a.Email))
+	ending := domain.LoginEnding(a.LoginEndsAt, now)
+	if ending {
+		rows = append(rows, bright(indent+domain.LoginEndText(a.LoginEndsAt, now), Mark{}))
 	}
-	if !active && !ended {
+	// The server may refuse a login before its date: that read says so too.
+	if ending || a.Usage.LoginEnded() {
+		rows = append(rows, action(indent+"Log in again…", ActLogin, a.Email))
+	}
+	if !active && !ended && !a.Usage.LoginEnded() {
 		rows = append(rows, action(indent+"Use this account", ActUse, a.Email))
 	}
 	return rows

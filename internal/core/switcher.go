@@ -53,9 +53,7 @@ func New(d Deps) *Switcher { return &Switcher{d: d} }
 // never a switch target.
 func MaxAge(s domain.Settings) time.Duration { return 3 * s.PollInactive }
 
-// errLoginExpired marks an account whose login has ended or whose refresh
-// token is refused or missing: only a new browser login brings it back.
-var errLoginExpired = errors.New("login ended — log in again")
+var errLoginExpired = domain.ErrLoginEnded
 
 // session is one locked operation: settings, state and vault are loaded
 // once at the start and written once at the end.

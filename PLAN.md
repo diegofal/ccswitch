@@ -157,8 +157,10 @@ D17. **A login's end is said ahead, and "Log in again" is one click** (2026-12-0
     of the **active** account is also written to Claude Code: left in the vault only, the next capture
     would put the old live login back over it. Once the date passes the account is not asked at all
     (reads "login ended — log in again"), is never an auto-switch target, and an active account whose
-    login ended is switched away from at any percent (Claude Code is logged out by then). A refused
-    refresh (`401`/`403` or `400 invalid_grant`) or a missing refresh token reads the same.
+    login ended is switched away from at any percent (Claude Code is logged out by then), with no undo
+    back to it; `use` refuses an ended login. A refused refresh (`401`/`403` or `400 invalid_grant`) or
+    a missing refresh token reads the same and gets the same "Log in again…", whatever the date says.
+    On Windows the tray opens the terminal only for an argument `cmd` would not act on.
     Open: whether a Claude Code session already running writes its old tokens back over the new login
     of the active account is V3's question; until V3 is closed, restart open sessions after it.
 

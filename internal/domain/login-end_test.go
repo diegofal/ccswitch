@@ -58,7 +58,7 @@ func TestLoginEndAlerts(t *testing.T) {
 		t.Fatalf("2 days left: %v", three)
 	}
 	want := "a@x: login ends in 2d 0h · " + domain.ResetText(ends, ends.Add(-48*time.Hour)) +
-		". Log in again from the tray before then, or the account stops working."
+		". Log in again before then (tray: Log in again…, or ccswitch login a@x), or the account stops working."
 	if three[0].Message != want {
 		t.Errorf("message %q, want %q", three[0].Message, want)
 	}
@@ -118,5 +118,14 @@ func TestAccountLoginEndsAt(t *testing.T) {
 		if got := a.LoginEndsAt(); !got.IsZero() {
 			t.Errorf("%s: LoginEndsAt = %v, want zero", creds, got)
 		}
+	}
+}
+
+func TestUsageLoginEnded(t *testing.T) {
+	if !domain.Unreadable(domain.ErrLoginEnded, t0).LoginEnded() {
+		t.Error("ErrLoginEnded must read as an ended login")
+	}
+	if domain.Unreadable(nil, t0).LoginEnded() || (domain.Usage{}).LoginEnded() {
+		t.Error("another failure, or a good read, is not an ended login")
 	}
 }

@@ -202,7 +202,8 @@ func (sw *Switcher) auto(s *session) {
 		}
 		return
 	}
-	if _, err := sw.switchTo(s, d.To, true); err != nil {
+	// No undo back to an ended login: it would log Claude Code out again.
+	if _, err := sw.switchTo(s, d.To, !ended); err != nil {
 		s.problem(fmt.Errorf("auto-switch to %s: %w", d.To, err))
 		return
 	}

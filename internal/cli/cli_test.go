@@ -334,6 +334,17 @@ func TestAdd(t *testing.T) {
 	}
 }
 
+func TestStatusSaysHowToLogInAgainAfterARefusal(t *testing.T) {
+	r := newRig(t, "a@x.com")
+	r.store.State = domain.State{Active: "a@x.com", Accounts: []domain.AccountState{
+		{Email: "a@x.com", InPool: true, Usage: domain.Unreadable(domain.ErrLoginEnded, t0), LoginEndsAt: t0.Add(20 * 24 * time.Hour)},
+	}}
+	_, out, _ := r.run("status")
+	if !strings.Contains(out, "    unreadable: login ended — log in again (tried 09:00)\n    log in again: ccswitch login a@x.com\n") {
+		t.Errorf("status:\n%s", out)
+	}
+}
+
 func TestLoginAgain(t *testing.T) {
 	r := newRig(t, "a@x.com", "b@y.com")
 	r.capture()

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/diegofal/ccswitch/internal/domain"
+	"github.com/diegofal/ccswitch/internal/ports"
 	"github.com/diegofal/ccswitch/internal/testkit"
 )
 
@@ -211,4 +212,50 @@ func TestLogInAgainRefusals(t *testing.T) {
 		}
 		_ = st
 	})
+}
+
+func TestNoWayBackToAnEndedLogin(t *testing.T) {
+	r := newRig(t, "a@x", "b@x")
+	r.settings(func(s *domain.Settings) { s.Auto = true; s.AlertThresholds = nil })
+	now := t0.Add(loginEnd + time.Minute)
+	r.clock.T = now
+	b := &r.vault.Accounts[1]
+	b.Login = endsAt(t, b.Login, t0.Add(60*24*time.Hour))
+	*b = withTokens(t, *b, domain.Tokens{Access: access("b@x"), Refresh: refresh("b@x"), ExpiresAt: now.Add(time.Hour)})
+
+	st := r.mustNoError(r.sw.Poll(ctx, true))
+	if st.Active != "b@x" {
+		t.Fatalf("active %q, want b@x", st.Active)
+	}
+	if st.Undo != nil {
+		t.Errorf("an auto-switch off an ended login must offer no undo back to it: %+v", st.Undo)
+	}
+	st, err := r.sw.Switch(ctx, "a@x")
+	r.mustFail(st, err, "the login of a@x ended")
+	if len(r.login.Writes) != 1 {
+		t.Errorf("the ended login must not be written to Claude Code: writes %d", len(r.login.Writes))
+	}
+}
+
+func TestLogInAgainOfAnUnknownAccountOpensNoBrowser(t *testing.T) {
+	r := newRig(t, "a@x")
+	var held bool
+	r.loginLeaves(testkit.FakeLogin("z@x"), &held)
+	st, err := r.sw.LogInAgain(ctx, "z@x")
+	r.mustFail(st, err, "no account z@x")
+	if slices.ContainsFunc(r.claude.Calls, func(c string) bool { return strings.HasPrefix(c, "login ") }) {
+		t.Errorf("the browser must not open for an account not in the vault: %v", r.claude.Calls)
+	}
+}
+
+func TestARefusedLoginIsMarkedEnded(t *testing.T) {
+	r := newRig(t, "a@x", "b@x")
+	r.usage.Errs[access("b@x")] = ports.ErrUnauthorized
+	r.usage.Errs[refresh("b@x")] = ports.ErrUnauthorized
+
+	st := r.mustNoError(r.sw.Poll(ctx, true))
+
+	if u := stateAccount(t, st, "b@x").Usage; !u.LoginEnded() {
+		t.Errorf("a refused refresh must read as an ended login: %+v", u)
+	}
 }
