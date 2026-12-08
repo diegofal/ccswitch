@@ -1,0 +1,20 @@
+{
+  "boundaries": {
+    "small": 50,
+    "medium": 600
+  },
+  "rounds": {
+    "budget": 2
+  },
+  "hooks": [
+    ".claude/scripts/**/*.cjs",
+    ".claude/settings.json",
+    ".claude/rules/**",
+    ".githooks/**"
+  ],
+  "risk": {},
+  "tests": [
+    "**/*_test.go",
+    "**/testdata/**"
+  ]
+}

@@ -50,6 +50,20 @@ Each entry takes this shape:
 
 ## Unreleased
 
+### Zero's review reads Go test files as tests
+
+**What.** `.claude/rules/review-tiers.json` tells Zero's review that `*_test.go` files and `testdata/`
+are tests; the other values are Zero's defaults written out.
+
+**Why.** Zero's fix-round check knows JavaScript spellings only, so both fix rounds of the login-end
+change were red with "no test" although each brought Go tests, and the merge needed a waiver.
+
+**Decisions.** The defaults are written out rather than left implicit, so the file is the whole rule.
+
+**Breaking.** None.
+
+**Links.** The login-end change's review rounds (work log 2026-12-08).
+
 ### A login's end is said three days ahead, with "Log in again" one click away
 
 **What.** Each account shows when its login ends once 3 days or less are left ("login ends in 2d 3h ·
