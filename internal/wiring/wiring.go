@@ -17,8 +17,8 @@ import (
 	"github.com/diegofal/ccswitch/internal/adapters/lock"
 	"github.com/diegofal/ccswitch/internal/adapters/logfile"
 	"github.com/diegofal/ccswitch/internal/adapters/login"
-	"github.com/diegofal/ccswitch/internal/adapters/npmreg"
 	"github.com/diegofal/ccswitch/internal/adapters/paths"
+	"github.com/diegofal/ccswitch/internal/adapters/releases"
 	"github.com/diegofal/ccswitch/internal/adapters/statefile"
 	"github.com/diegofal/ccswitch/internal/adapters/usageapi"
 	"github.com/diegofal/ccswitch/internal/adapters/vault"
@@ -68,13 +68,18 @@ func New(version string, notifier ports.Notifier) (Real, error) {
 		Log:       logfile.New(dataDir),
 		Live:      login.Open(claudeDir, paths.ClaudeConfigFileBeside(claudeDir)),
 	}
+	latest := releases.New(releases.Config{
+		SettingsFile: filepath.Join(claudeDir, "settings.json"),
+		ConfigFile:   paths.ClaudeConfigFileBeside(claudeDir),
+		Version:      version,
+	})
 	r.Switcher = core.New(core.Deps{
 		Login:    r.Live,
 		Vault:    v,
 		Usage:    usageapi.New(version, Clock{}),
 		Codex:    usageapi.NewCodex(codexAuth, "", version, Clock{}),
 		Claude:   claudecli.New(),
-		Releases: npmreg.New("", version),
+		Releases: latest,
 		Notify:   notifier,
 		Clock:    Clock{},
 		Lock:     lock.New(filepath.Join(dataDir, "ccswitch.lock")),

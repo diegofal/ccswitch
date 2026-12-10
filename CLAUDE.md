@@ -54,7 +54,7 @@ test, and the build. Run the full Go suite before every commit.
 - `cmd/ccswitch/`: the CLI and status line, a console program. `cmd/ccswitch-app/`: the tray, built
   windowed on Windows. Both get the same core from `internal/wiring` (PLAN §4 says why there are two).
 - `internal/domain/`: pure rules, no IO and no `time.Now`. `internal/ports/`: the interfaces.
-  `internal/adapters/`: the real ones (login, vault, usageapi, npmreg, claudecli, notify, lock, execx,
+  `internal/adapters/`: the real ones (login, vault, usageapi, releases, claudecli, notify, lock, execx,
   paths…). `internal/core/`: the Switcher and the state cache. `internal/cli/`, `internal/tray/`: the
   front ends. `internal/testkit/`: a fake for every port and the fixtures.
 - `internal/arch_test.go`: the import rules (front ends import only core and domain; no

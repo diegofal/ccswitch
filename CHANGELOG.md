@@ -50,6 +50,25 @@ Each entry takes this shape:
 
 ## Unreleased
 
+### The version row follows the channel `claude update` installs from
+
+**What.** The newest Claude Code version is read where `claude update` gets it: for a native install,
+`downloads.claude.ai/claude-code-releases/<channel>`; for an npm install, the npm tag of that channel.
+The channel is Claude Code's `autoUpdatesChannel` (`latest` unless set to `stable`), read on every check.
+
+**Why.** ccswitch read npm's `latest` tag, which used to match the native installer. On 2026-12-10 it did
+not: npm said 2.1.337, `claude update` had 2.1.341, and 2.1.339 was installed, so the tray said "up to
+date" and offered no **Update now** (PLAN F6).
+
+**Decisions.** Install method from `.claude.json` `installMethod`: only `"native"` reads downloads.claude.ai,
+anything else (or no file) keeps reading npm, as before. An unknown channel or a settings file that is not
+JSON is an error shown in the tray, not a guess. Managed settings, `downloadsMirrorUrl` and
+`requiredMaximumVersion` are not read.
+
+**Breaking.** None. A user on `stable` now sees the stable version instead of `latest`.
+
+**Links.** Branch `release-channel`; PLAN F6, D10; `internal/adapters/releases` (was `npmreg`).
+
 ### Zero's review reads Go test files as tests
 
 **What.** `.claude/rules/review-tiers.json` tells Zero's review that `*_test.go` files and `testdata/`

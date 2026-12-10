@@ -66,7 +66,7 @@ type Claude interface {
 	Login(ctx context.Context, configDir, email string) error             // interactive `claude auth login [--email]`, stdio inherited
 }
 
-// Releases tells the latest published Claude Code version.
+// Releases tells the newest Claude Code version `claude update` would install.
 type Releases interface {
 	Latest(ctx context.Context) (string, error)
 }

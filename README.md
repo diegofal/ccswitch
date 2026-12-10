@@ -79,7 +79,8 @@ Put the folder on your `PATH` if you want to type `ccswitch` anywhere (the examp
   `resets in 1d 5h · Tue 01:00`.
 - **Use this account** makes it the live login. **Refresh now** reads every account again. **Open log**
   opens the log.
-- When a newer Claude Code is on npm, the version row says so and offers **Update now** (`claude update`).
+- When `claude update` has a newer Claude Code on your update channel (`autoUpdatesChannel`, `latest` unless you
+  chose `stable`), the version row says so and offers **Update now**.
 
 - **Codex**, when the Codex CLI is logged in with a ChatGPT account on this computer, has its own block
   under the accounts: its limits, and how many limit resets it can still spend (`2 limit resets available ·
@@ -143,7 +144,7 @@ them either.
 The folder also holds `state.json` (last usage read), `settings.json` and `ccswitch.log`. No token is ever
 logged or printed. Tokens never leave the machine except to Anthropic: ccswitch calls `api.anthropic.com`
 (usage) and `console.anthropic.com` (token refresh for inactive accounts, when their access token has
-expired or a week before their refresh token would), and `registry.npmjs.org` for the latest Claude Code version.
+expired or a week before their refresh token would), and `downloads.claude.ai` (or `registry.npmjs.org` for an npm install) for the latest Claude Code version.
 Codex's token goes only to `chatgpt.com/backend-api` (limits and limit resets), where Codex itself sends it.
 Nothing else.
 
