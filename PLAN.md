@@ -44,10 +44,15 @@ F4. Token refresh: `POST https://console.anthropic.com/v1/oauth/token`
 F5. `claude auth login [--email x]`, `claude auth logout`, `claude auth status --json` (fields: loggedIn,
     authMethod, email, orgId, orgName, subscriptionType, configDirectory) exist. `CLAUDE_CONFIG_DIR` moves the
     config folder, so a login in a scratch folder never touches the real one (V1 confirms both files land there).
-F6. Version: `claude --version` → `2.1.300 (Claude Code)`. Latest: npm registry
-    `https://registry.npmjs.org/@anthropic-ai/claude-code/latest` → `version` (also the native bucket's
-    `…/claude-code-releases/latest`; both said 2.1.319). `claude update` installs it (native install, versions
-    under `~/.local/share/claude/versions/`). Running sessions keep the old binary; new ones get the new.
+F6. Version: `claude --version` → `2.1.300 (Claude Code)`. Latest: what `claude update` installs, which is
+    the channel in `<Claude dir>/settings.json` `autoUpdatesChannel` (`latest`, the default, or `stable`)
+    read where the install updates from. A native install (`.claude.json` `installMethod: "native"`, versions
+    under `~/.local/share/claude/versions/`) reads `https://downloads.claude.ai/claude-code-releases/<channel>`,
+    the version as plain text (the URL the official `install.sh` uses); an npm install reads the npm tag
+    `https://registry.npmjs.org/@anthropic-ai/claude-code/<channel>` → `version`. On 2026-11-09 npm `latest`
+    and the native `latest` both said 2.1.319; **on 2026-12-10 they differed**: native latest 2.1.341, npm
+    latest 2.1.337 (npm `next` 2.1.341, both `stable` 2.1.332), with 2.1.339 installed, so reading npm said
+    "up to date" while `claude update` had a newer one. Running sessions keep the old binary; new ones get the new.
 F7. The maintainer's tray stack is Go 1.26 + Wails v3.0.0, pure Go, no cgo (Fieldwork). Reused here.
     **True on Windows only**, where it was checked. On Linux and macOS Wails v3 needs cgo (GTK 4 and
     WebKitGTK 6.0; the Xcode command line tools): with `CGO_ENABLED=0` the tray builds for Windows and
@@ -122,7 +127,7 @@ D9. **Switch = read live → snapshot → write target → verify.** Verify mean
     with the token now in the live file, and `claude auth status --json` reporting the target email. If
     verify fails, the previous login is restored and the error shown.
 D10. **Version / update**: installed = `claude --version` (cached, re-read after update and every 6 h);
-    latest = npm registry (every 6 h). Tray row "Claude Code 2.1.300 · 2.1.319 available — Update now" runs
+    latest = the release channel `claude update` follows, read where that install updates from (F6; every 6 h). Tray row "Claude Code 2.1.300 · 2.1.319 available — Update now" runs
     `claude update` (hidden console, output to the log), re-reads the version, notifies the result. The
     notification says new sessions use the new version.
 D11. **Front ends hold no logic.** Tray menu + notifications (no window in v1), CLI, `ccswitch statusline`
@@ -178,7 +183,7 @@ internal/domain/       Account, Usage, Limit, PatchCredentials, PatchConfig, Bin
                        CompareVersion. Pure: no IO, no time.Now (clock passed in).
 internal/ports/        LoginStore, Vault, UsageAPI, Claude, Releases, Notifier, Clock, Lock
 internal/adapters/     login (files on win/linux, keychain on mac) · vault (dpapi, keychain, file)
-                       · usageapi (http) · npmreg · claudecli (exec, hidden console) · notify · lock · execx
+                       · usageapi (http) · releases · claudecli (exec, hidden console) · notify · lock · execx
 internal/core/         Switcher: Capture, Snapshot, Switch, Undo, Poll, Alert, AutoSwitch, CheckVersion,
                        Update, State cache (state.json, atomic write)
 internal/testkit/      fakes for every port, fixture loaders
@@ -266,7 +271,7 @@ Domain tests (table-driven):
   message), `CompareVersion` ("2.1.300" < "2.1.319"; equal; malformed → error).
 
 Adapter tests: `login` file store round-trip in a temp dir keeping mode 0600 and unknown keys; `usageapi` and
-`npmreg` against `httptest` (200, 401, 500, bad JSON, timeout); `vault` file and DPAPI round-trip
+`releases` against `httptest` (200, 401, 500, bad JSON, timeout); `vault` file and DPAPI round-trip
 (the DPAPI test runs on Windows only); `claudecli` against a fake `claude` binary (Go test binary pattern, like
 Fieldwork's fake-claude.exe) for `--version`, `update`, `auth status --json`; `lock` blocks a second holder.
 
